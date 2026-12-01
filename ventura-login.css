@@ -1,1 +1,2 @@
 .login-futuro{background:linear-gradient(90deg,#0003,#0007),url('./loja/fachada.webp') center/cover!important}#login-title:before{content:'';display:block;background:url('./loja/logo.webp') center/contain no-repeat;height:clamp(90px,18vh,160px);margin:0 auto 10px}#btn-submit-login{background:#ae1724;color:white}#btn-submit-login:hover{background:#90121e}
+button:not(:disabled):active{transform:translateY(1px);filter:brightness(.86)}button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}

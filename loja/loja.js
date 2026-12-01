@@ -11,7 +11,8 @@ const scenarios=['Autorização simulada','Rejeição simulada','Contingência s
 const pages=['Vender','Pedidos','Cadastros','Estoque','Caixa','Financeiro','Fiscal','Relatórios','Catálogo','Devoluções','Etiquetas','Privacidade'];
 const seeds=[['Tomada 10 A',1290],['Fita isolante',790],['Torneira de jardim',2490]];
 function initial(){return {records:seeds.map(([name,price],i)=>({id:uid(),group:'Produtos',name,price,qty:20,code:String(1001+i)})),orders:[],sales:[],moves:[],stock:[],accounts:[],shifts:[],cart:[],editing:null}}
-let page='Vender',group='Produtos',user=window.frameElement?.dataset.operador,state;
+const initialPage=window.frameElement?.dataset.page;
+let page=pages.includes(initialPage)?initialPage:'Vender',group='Produtos',user=window.frameElement?.dataset.operador,state;
 try{state=JSON.parse(localStorage.getItem(key))??initial()}catch{root.textContent='Os dados locais não puderam ser lidos.';throw Error('Dados inválidos')}
 const goods=()=>state.records.filter(r=>['Produtos','Serviços'].includes(r.group)), product=id=>goods().find(p=>p.id===id);
 const options=values=>values.map(v=>'<option>'+esc(v)+'</option>').join('');
@@ -79,7 +80,7 @@ if(page==='Catálogo')body=goods().map(p=>row(esc(p.name)+' · '+money(p.price),
 if(page==='Devoluções')body=state.sales.map(s=>row(esc(s.date+' · '+s.id)+' · '+money(s.total),s.returned?'Devolvida':action('refund','Devolver venda',s.id))).join('')||'Nenhuma venda.';
 if(page==='Etiquetas')body=goods().map(p=>row(esc(p.name),action('label','Imprimir etiqueta',p.id))).join('');
 if(page==='Privacidade')body=state.records.filter(r=>r.group==='Clientes').map(r=>row(esc(r.name),action('portable','Exportar dados',r.id)+action('anon','Anonimizar',r.id))).join('')||'Nenhum cliente cadastrado.';
-root.innerHTML='<nav>'+pages.map(p=>'<button data-page="'+p+'" aria-current="'+(page===p)+'">'+p+'</button>').join('')+'</nav><section><h1>'+page+'</h1><p role="alert" id="msg"></p>'+body+'</section>';const g=root.querySelector('[name=group]');if(g)g.value=group;
+root.innerHTML='<section aria-label="'+page+'"><p role="alert" id="msg"></p>'+body+'</section>';const g=root.querySelector('[name=group]');if(g)g.value=group;
 if(page==='Vender'&&state.editing){const o=state.orders.find(o=>o.id===state.editing);if(o){const f=root.querySelector('[data-form=checkout]');for(const k of ['channel','ref','when','client','payment','discount','coupon','installments'])if(o[k]!=null)f.elements[k].value=o[k]}} if(page==='Vender') updateCredit(true)}
 function checkout(d,hold){const list=items();if(!list.length)throw Error('Adicione itens.');const base=netAmount(d,list);
 const credit=d.payment==='Crédito'?creditQuote(base,Number(d.installments||1),Number(state.creditRates?.[d.installments||1]||0)):null;
@@ -91,7 +92,7 @@ if(received<total)throw Error('O dinheiro recebido é menor que o total.');
 const s={...d,credit,received,id:uid(),date:day(),operator:user,items:list,total,status:d.scenario,created:Date.now()};for(const i of list){const p=product(i.id);if(p.group==='Produtos'){p.qty-=i.qty;state.stock.push({date:s.date,name:p.name,delta:-i.qty,reason:'Venda '+s.id})}}
 state.sales.push(s);if(d.payment==='Dinheiro'){shift().balance+=total;state.moves.push({reason:'Venda '+s.id,amount:total})}if(d.payment==='Fiado')state.accounts.push({id:uid(),sale:s.id,client:d.client,name:state.records.find(r=>r.id===d.client).name,amount:total,due:day(),kind:'A receber'});if(o)o.status='Finalizado';page='Fiscal'}
 state.cart=[];state.editing=null}
-function transact(fn){const before=structuredClone(state);try{fn();put();render();return true}catch(e){state=before;const msg=document.querySelector('#msg');if(msg)msg.textContent=e.message}}
+function transact(fn){const before=structuredClone(state);try{const previousPage=page;fn();put();render();if(page!==previousPage)setTimeout(()=>{const go=()=>parent.postMessage({type:'ventura-page',page},location.origin);const opened=document.querySelector('dialog[open]');if(opened)opened.addEventListener('close',go,{once:true});else go()},0);return true}catch(e){state=before;const msg=document.querySelector('#msg');if(msg)msg.textContent=e.message}}
 root.onsubmit=e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));const saved=transact(()=>{switch(f.dataset.form){
 case 'add':add(d.product,Number(d.qty));break;
 case 'scan':{const p=goods().find(p=>p.code===d.code.trim());if(!p)throw Error('Código desconhecido.');add(p.id,1);break}
