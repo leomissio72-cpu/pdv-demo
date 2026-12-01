@@ -1,0 +1,1 @@
+function e(e,t,n,r){let i=t.find(e=>e.id===r);return i?e.find(e=>e.id===i.businessId)||null:n&&n!==`all`&&e.find(e=>e.id===n)||null}function t(t,n,r,i){let a=e(t,n,r,i);if(a)return a.segmento===`self-service`;let o=t.filter(e=>n.some(t=>t.businessId===e.id)),s=o.length?o:t;return s.length>0&&s.every(e=>e.segmento===`self-service`)}export{t};

@@ -1,0 +1,1 @@
+var e=[`Evento / encomenda`,`Convênio / empresa`,`Repasse de delivery`,`Repasse de cartão`,`Vale / ticket`,`Aluguel de espaço`,`Reembolso a receber`,`Outros`];function t(e,t){if(e.status===`recebida`)return`Recebida`;if(e.status===`cancelada`)return`Cancelada`;let n=String(e.vencimento).slice(0,10);return n<t?`Atrasada`:n===t?`Vence hoje`:`A receber`}export{t as n,e as t};
