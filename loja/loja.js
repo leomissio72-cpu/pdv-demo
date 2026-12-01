@@ -10,7 +10,7 @@ const scenarios=['Autorização simulada','Rejeição simulada','Contingência s
 const pages=['Vender','Pedidos','Cadastros','Estoque','Caixa','Financeiro','Fiscal','Relatórios','Catálogo','Devoluções','Etiquetas','Privacidade'];
 const seeds=[['Tomada 10 A',1290],['Fita isolante',790],['Torneira de jardim',2490]];
 function initial(){return {records:seeds.map(([name,price],i)=>({id:uid(),group:'Produtos',name,price,qty:20,code:String(1001+i)})),orders:[],sales:[],moves:[],stock:[],accounts:[],shifts:[],cart:[],editing:null}}
-let page='Vender',group='Produtos',user=sessionStorage.getItem('bv-demo-operador'),state;
+let page='Vender',group='Produtos',user=window.frameElement?.dataset.operador,state;
 try{state=JSON.parse(localStorage.getItem(key))??initial()}catch{root.textContent='Os dados locais não puderam ser lidos.';throw Error('Dados inválidos')}
 const goods=()=>state.records.filter(r=>['Produtos','Serviços'].includes(r.group)), product=id=>goods().find(p=>p.id===id);
 const options=values=>values.map(v=>'<option>'+esc(v)+'</option>').join('');
@@ -26,7 +26,7 @@ function add(id,q){const p=product(id);if(!p||!(q>0))throw Error('Escolha um ite
 function items(){return state.cart.map(x=>({...x,name:product(x.id).name,code:product(x.id).code,price:product(x.id).price}))}
 const subtotal=list=>list.reduce((sum,i)=>sum+Math.round(i.qty*i.price),0);
 function sell(){const list=items();return form('add',select('product','Produto ou serviço',goods().map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+money(p.price)+'</option>').join(''))+qtyField(),'Adicionar')+form('scan',field('code','Código de barras'),'Inserir pelo código')+list.map(i=>row(esc(i.name)+' × '+i.qty+' · '+money(Math.round(i.qty*i.price)),action('remove','Remover',i.id))).join('')+'<h3>Subtotal '+money(subtotal(list))+'</h3>'+form('checkout',select('channel','Origem',options(channels))+field('ref','Identificação / mesa','text','')+select('client','Cliente','<option value="">Consumidor final</option>'+state.records.filter(r=>r.group==='Clientes').map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join(''))+select('payment','Pagamento',options(payments))+field('tendered','Dinheiro recebido (R$)','number','min="0" step=".01"')+field('discount','Desconto (R$)','number','min="0" step=".01" value="0"')+field('coupon','Cupom','text','')+select('scenario','Cenário fiscal de demonstração',options(scenarios))+field('when','Agendamento','datetime-local','')+'<button name="intent" value="hold">Guardar pedido</button>','Finalizar venda')}
-function render(){if(!user){root.innerHTML='<section class="gate">'+form('login','<img src="logo.webp" alt="Boa Ventura">'+field('user','Nome do operador')+'<small>Demonstração local</small>','Entrar').replace('</form>', '<a href="../gestao.html">Acessar painel de gestão</a></form>')+'</section>';return}
+function render(){if(!user){location.replace('../');return}
 let body='';
 if(page==='Vender')body=sell();
 if(page==='Pedidos')body=state.orders.map(o=>row(esc([o.channel,o.ref,o.when,o.status].filter(Boolean).join(' · '))+' · '+money(subtotal(o.items)),o.status!=='Finalizado'?action('resume','Abrir no caixa',o.id)+action('advance','Avançar preparo',o.id):'')).join('')||'Nenhum pedido.';
@@ -52,7 +52,7 @@ if(page==='Catálogo')body=goods().map(p=>row(esc(p.name)+' · '+money(p.price),
 if(page==='Devoluções')body=state.sales.map(s=>row(esc(s.date+' · '+s.id)+' · '+money(s.total),s.returned?'Devolvida':action('refund','Devolver venda',s.id))).join('')||'Nenhuma venda.';
 if(page==='Etiquetas')body=goods().map(p=>row(esc(p.name),action('label','Imprimir etiqueta',p.id))).join('');
 if(page==='Privacidade')body=state.records.filter(r=>r.group==='Clientes').map(r=>row(esc(r.name),action('portable','Exportar dados',r.id)+action('anon','Anonimizar',r.id))).join('')||'Nenhum cliente cadastrado.';
-root.innerHTML='<header><img alt="Boa Ventura" src="logo.webp"><b>Boa Ventura</b><small>Demo · '+esc(user)+'</small>'+action('exit','Sair')+'</header><nav>'+pages.map(p=>'<button data-page="'+p+'" aria-current="'+(page===p)+'">'+p+'</button>').join('')+'</nav><section><h1>'+page+'</h1><p role="alert" id="msg"></p>'+body+'</section>';const g=root.querySelector('[name=group]');if(g)g.value=group;
+root.innerHTML='<nav>'+pages.map(p=>'<button data-page="'+p+'" aria-current="'+(page===p)+'">'+p+'</button>').join('')+'</nav><section><h1>'+page+'</h1><p role="alert" id="msg"></p>'+body+'</section>';const g=root.querySelector('[name=group]');if(g)g.value=group;
 if(page==='Vender'&&state.editing){const o=state.orders.find(o=>o.id===state.editing);if(o){const f=root.querySelector('[data-form=checkout]');for(const k of ['channel','ref','when','client','payment','discount','coupon'])if(o[k]!=null)f.elements[k].value=o[k]}}}
 function checkout(d,hold){const list=items();if(!list.length)throw Error('Adicione itens.');const coupon=d.coupon&&state.records.find(r=>r.group==='Cupons'&&r.name.toLowerCase()===d.coupon.toLowerCase());if(d.coupon&&!coupon)throw Error('Cupom desconhecido.');const total=subtotal(list)-Math.round(Number(d.discount)*100)-(coupon?.price||0);if(total<0)throw Error('Desconto superior ao subtotal.');
 const o=state.orders.find(o=>o.id===state.editing);
@@ -64,7 +64,6 @@ state.sales.push(s);if(d.payment==='Dinheiro'){shift().balance+=total;state.move
 state.cart=[];state.editing=null}
 function transact(fn){const before=structuredClone(state);try{fn();put();render();return true}catch(e){state=before;const msg=document.querySelector('#msg');if(msg)msg.textContent=e.message}}
 root.onsubmit=e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));const saved=transact(()=>{switch(f.dataset.form){
-case 'login':user=d.user.trim();if(!user)throw Error('Informe o operador.');sessionStorage.setItem('bv-demo-operador',user);break;
 case 'add':add(d.product,Number(d.qty));break;
 case 'scan':{const p=goods().find(p=>p.code===d.code.trim());if(!p)throw Error('Código desconhecido.');add(p.id,1);break}
 case 'record':if(state.records.some(r=>r.group===group&&(r.name.toLowerCase()===d.name.trim().toLowerCase()||(d.code&&d.code===r.code))))throw Error('Cadastro duplicado.');state.records.push({...d,id:uid(),name:d.name.trim(),group,price:d.price==null?null:Math.round(Number(d.price)*100),qty:Number(d.qty||0)});break;
@@ -81,7 +80,6 @@ if(saved && f.dataset.form==='checkout' && e.submitter?.value!=='hold'){
 }};
 root.onchange=e=>{if(e.target.name==='group'){group=e.target.value;render()}};
 root.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.page){page=b.dataset.page;render();return}const a=b.dataset.act,id=b.dataset.id;if(!a)return;transact(()=>{switch(a){
-case 'exit':sessionStorage.removeItem('bv-demo-operador');user=null;break;
 case 'buy':add(id,1);page='Vender';break;
 case 'remove':state.cart=state.cart.filter(x=>x.id!==id);break;
 case 'close':shift().closed=true;break;
