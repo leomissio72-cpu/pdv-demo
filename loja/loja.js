@@ -1,3 +1,4 @@
+import {creditQuote, installmentText} from './credit.js';
 import {showReceipt} from './receipt.js';
 const root=document.querySelector('#app'), dialog=document.querySelector('#receipt');
 const key='boa-ventura-balcao-demo-v1', money=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -25,7 +26,33 @@ function put(){localStorage.setItem(key,JSON.stringify(state))}
 function add(id,q){const p=product(id);if(!p||!(q>0))throw Error('Escolha um item e uma quantidade positiva.');const item=state.cart.find(x=>x.id===id);if(item)item.qty+=q;else state.cart.push({id,qty:q})}
 function items(){return state.cart.map(x=>({...x,name:product(x.id).name,code:product(x.id).code,price:product(x.id).price}))}
 const subtotal=list=>list.reduce((sum,i)=>sum+Math.round(i.qty*i.price),0);
-function sell(){const list=items();return form('add',select('product','Produto ou serviço',goods().map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+money(p.price)+'</option>').join(''))+qtyField(),'Adicionar')+form('scan',field('code','Código de barras'),'Inserir pelo código')+list.map(i=>row(esc(i.name)+' × '+i.qty+' · '+money(Math.round(i.qty*i.price)),action('remove','Remover',i.id))).join('')+'<h3>Subtotal '+money(subtotal(list))+'</h3>'+form('checkout',select('channel','Origem',options(channels))+field('ref','Identificação / mesa','text','')+select('client','Cliente','<option value="">Consumidor final</option>'+state.records.filter(r=>r.group==='Clientes').map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join(''))+select('payment','Pagamento',options(payments))+field('tendered','Dinheiro recebido (R$)','number','min="0" step=".01"')+field('discount','Desconto (R$)','number','min="0" step=".01" value="0"')+field('coupon','Cupom','text','')+select('scenario','Cenário fiscal de demonstração',options(scenarios))+field('when','Agendamento','datetime-local','')+'<button name="intent" value="hold">Guardar pedido</button>','Finalizar venda')}
+function netAmount(d,list){const coupon=d.coupon&&state.records.find(r=>r.group==='Cupons'&&r.name.toLowerCase()===d.coupon.toLowerCase());if(d.coupon&&!coupon)throw Error('Cupom desconhecido.');const total=subtotal(list)-Math.round(Number(d.discount)*100)-(coupon?.price||0);if(total<0)throw Error('Desconto superior ao subtotal.');
+return total}
+function creditFields(){
+  return '<fieldset data-credit hidden style="width:100%;padding:1rem"><legend>Crédito parcelado</legend>'+
+    select('installments','Parcelas',options(Array.from({length:12},(_,i)=>i+1)))+
+    field('rate','Taxa da operadora para estas parcelas (%)','number','min="0" max="99.99" step=".01" value="0"')+
+    '<button type="button" data-act="rate">Salvar taxa</button><p data-quote aria-live="polite"></p></fieldset>';
+}
+function updateCredit(loadRate=false){
+  const f=root.querySelector('[data-form=checkout]');
+  if(!f)return;
+  const el=f.elements,active=el.payment.value==='Crédito';
+  const box=f.querySelector('[data-credit]');
+  box.hidden=!active;box.disabled=!active;
+  el.tendered.parentElement.style.display=el.payment.value==='Dinheiro'?'grid':'none';
+  el.tendered.disabled=el.payment.value!=='Dinheiro';
+  if(!active)return;
+  const n=Number(el.installments.value),saved=Number(state.creditRates?.[n]||0);
+  if(loadRate)el.rate.value=String(saved);
+  const quote=box.querySelector('[data-quote]');
+  try{
+    const rate=el.rate.valueAsNumber;
+    const result=creditQuote(netAmount({discount:el.discount.value,coupon:el.coupon.value},items()),n,rate);
+    quote.textContent='Repasse: '+money(result.fee)+' · Total do cliente: '+money(result.total)+' · '+installmentText(result.amounts,money)+(rate!==saved?' · Salve a taxa para usar nesta venda.':'');
+  }catch(e){quote.textContent=e.message}
+}
+function sell(){const list=items();return form('add',select('product','Produto ou serviço',goods().map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+money(p.price)+'</option>').join(''))+qtyField(),'Adicionar')+form('scan',field('code','Código de barras'),'Inserir pelo código')+list.map(i=>row(esc(i.name)+' × '+i.qty+' · '+money(Math.round(i.qty*i.price)),action('remove','Remover',i.id))).join('')+'<h3>Subtotal '+money(subtotal(list))+'</h3>'+form('checkout',select('channel','Origem',options(channels))+field('ref','Identificação / mesa','text','')+select('client','Cliente','<option value="">Consumidor final</option>'+state.records.filter(r=>r.group==='Clientes').map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join(''))+select('payment','Pagamento',options(payments))+creditFields()+field('tendered','Dinheiro recebido (R$)','number','min="0" step=".01"')+field('discount','Desconto (R$)','number','min="0" step=".01" value="0"')+field('coupon','Cupom','text','')+select('scenario','Cenário fiscal de demonstração',options(scenarios))+field('when','Agendamento','datetime-local','')+'<button name="intent" value="hold">Guardar pedido</button>','Finalizar venda')}
 function render(){if(!user){location.replace('../');return}
 let body='';
 if(page==='Vender')body=sell();
@@ -53,13 +80,15 @@ if(page==='Devoluções')body=state.sales.map(s=>row(esc(s.date+' · '+s.id)+' �
 if(page==='Etiquetas')body=goods().map(p=>row(esc(p.name),action('label','Imprimir etiqueta',p.id))).join('');
 if(page==='Privacidade')body=state.records.filter(r=>r.group==='Clientes').map(r=>row(esc(r.name),action('portable','Exportar dados',r.id)+action('anon','Anonimizar',r.id))).join('')||'Nenhum cliente cadastrado.';
 root.innerHTML='<nav>'+pages.map(p=>'<button data-page="'+p+'" aria-current="'+(page===p)+'">'+p+'</button>').join('')+'</nav><section><h1>'+page+'</h1><p role="alert" id="msg"></p>'+body+'</section>';const g=root.querySelector('[name=group]');if(g)g.value=group;
-if(page==='Vender'&&state.editing){const o=state.orders.find(o=>o.id===state.editing);if(o){const f=root.querySelector('[data-form=checkout]');for(const k of ['channel','ref','when','client','payment','discount','coupon'])if(o[k]!=null)f.elements[k].value=o[k]}}}
-function checkout(d,hold){const list=items();if(!list.length)throw Error('Adicione itens.');const coupon=d.coupon&&state.records.find(r=>r.group==='Cupons'&&r.name.toLowerCase()===d.coupon.toLowerCase());if(d.coupon&&!coupon)throw Error('Cupom desconhecido.');const total=subtotal(list)-Math.round(Number(d.discount)*100)-(coupon?.price||0);if(total<0)throw Error('Desconto superior ao subtotal.');
+if(page==='Vender'&&state.editing){const o=state.orders.find(o=>o.id===state.editing);if(o){const f=root.querySelector('[data-form=checkout]');for(const k of ['channel','ref','when','client','payment','discount','coupon','installments'])if(o[k]!=null)f.elements[k].value=o[k]}} if(page==='Vender') updateCredit(true)}
+function checkout(d,hold){const list=items();if(!list.length)throw Error('Adicione itens.');const base=netAmount(d,list);
+const credit=d.payment==='Crédito'?creditQuote(base,Number(d.installments||1),Number(state.creditRates?.[d.installments||1]||0)):null;
+const total=credit?.total??base;
 const o=state.orders.find(o=>o.id===state.editing);
 if(hold){const obj={...d,items:list,status:'Em aberto'};if(o)Object.assign(o,obj);else state.orders.push({...obj,id:uid()});page='Pedidos'}else{if(!shift())throw Error('Abra o caixa antes de finalizar.');if(d.payment==='Fiado'&&!d.client)throw Error('Selecione o cliente para o fiado.');for(const i of list){const p=product(i.id);if(p.group==='Produtos'&&p.qty<i.qty)throw Error('Estoque insuficiente: '+p.name)}
 const received=d.payment==='Dinheiro' && d.tendered ? Math.round(Number(d.tendered)*100) : total;
 if(received<total)throw Error('O dinheiro recebido é menor que o total.');
-const s={...d,received,id:uid(),date:day(),operator:user,items:list,total,status:d.scenario,created:Date.now()};for(const i of list){const p=product(i.id);if(p.group==='Produtos'){p.qty-=i.qty;state.stock.push({date:s.date,name:p.name,delta:-i.qty,reason:'Venda '+s.id})}}
+const s={...d,credit,received,id:uid(),date:day(),operator:user,items:list,total,status:d.scenario,created:Date.now()};for(const i of list){const p=product(i.id);if(p.group==='Produtos'){p.qty-=i.qty;state.stock.push({date:s.date,name:p.name,delta:-i.qty,reason:'Venda '+s.id})}}
 state.sales.push(s);if(d.payment==='Dinheiro'){shift().balance+=total;state.moves.push({reason:'Venda '+s.id,amount:total})}if(d.payment==='Fiado')state.accounts.push({id:uid(),sale:s.id,client:d.client,name:state.records.find(r=>r.id===d.client).name,amount:total,due:day(),kind:'A receber'});if(o)o.status='Finalizado';page='Fiscal'}
 state.cart=[];state.editing=null}
 function transact(fn){const before=structuredClone(state);try{fn();put();render();return true}catch(e){state=before;const msg=document.querySelector('#msg');if(msg)msg.textContent=e.message}}
@@ -67,7 +96,7 @@ root.onsubmit=e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new F
 case 'add':add(d.product,Number(d.qty));break;
 case 'scan':{const p=goods().find(p=>p.code===d.code.trim());if(!p)throw Error('Código desconhecido.');add(p.id,1);break}
 case 'record':if(state.records.some(r=>r.group===group&&(r.name.toLowerCase()===d.name.trim().toLowerCase()||(d.code&&d.code===r.code))))throw Error('Cadastro duplicado.');state.records.push({...d,id:uid(),name:d.name.trim(),group,price:d.price==null?null:Math.round(Number(d.price)*100),qty:Number(d.qty||0)});break;
-case 'checkout':checkout(d,e.submitter?.value==='hold');break;
+case 'checkout':if(d.payment==='Crédito' && Number(d.rate)!==Number(state.creditRates?.[d.installments]||0))throw Error('Salve a taxa antes de continuar.');checkout(d,e.submitter?.value==='hold');break;
 case 'stock':{const p=product(d.product);if(!p)throw Error('Selecione um produto.');const qty=Number(d.qty),delta=d.kind==='Inventário'?qty-p.qty:d.kind==='Entrada'?qty:-qty;if(p.qty+delta<0)throw Error('Saldo insuficiente.');p.qty+=delta;state.stock.push({date:day(),name:p.name,delta,reason:d.reason});break}
 case 'open':if(shift())throw Error('Já existe caixa aberto.');state.shifts.push({id:uid(),date:day(),balance:Math.round(Number(d.amount)*100)});break;
 case 'cash':{const amount=Math.round(Number(d.amount)*100)*(d.kind==='Sangria'?-1:1);if(!shift()||shift().balance+amount<0)throw Error('Saldo insuficiente.');shift().balance+=amount;state.moves.push({reason:d.kind+' · '+d.reason,amount});break}
@@ -78,8 +107,18 @@ if(saved && f.dataset.form==='checkout' && e.submitter?.value!=='hold'){
   else if(sale.status===scenarios[3])document.querySelector('#msg').textContent='Falha de impressão simulada. Use Reimprimir para tentar novamente.';
   else showReceipt(sale);
 }};
-root.onchange=e=>{if(e.target.name==='group'){group=e.target.value;render()}};
-root.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.page){page=b.dataset.page;render();return}const a=b.dataset.act,id=b.dataset.id;if(!a)return;transact(()=>{switch(a){
+root.oninput=e=>{if(['rate','coupon','discount'].includes(e.target.name))updateCredit()};
+root.onchange=e=>{if(['payment','installments'].includes(e.target.name))updateCredit(true);if(e.target.name==='group'){group=e.target.value;render()}};
+root.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.page){page=b.dataset.page;render();return}const a=b.dataset.act,id=b.dataset.id;if(!a)return;
+if(a==='rate'){
+  const f=b.form,rate=f.elements.rate;
+  if(!rate.value || !rate.reportValidity())return;
+  const n=Number(f.elements.installments.value), previous=state.creditRates;
+  try{state.creditRates={...previous,[n]:rate.valueAsNumber};put();updateCredit(true);f.querySelector('[data-quote]').append(' · Taxa salva.')}
+  catch(e){state.creditRates=previous;document.querySelector('#msg').textContent=e.message}
+  return;
+}
+transact(()=>{switch(a){
 case 'buy':add(id,1);page='Vender';break;
 case 'remove':state.cart=state.cart.filter(x=>x.id!==id);break;
 case 'close':shift().closed=true;break;

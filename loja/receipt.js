@@ -1,3 +1,4 @@
+import {installmentText} from './credit.js';
 import QR from './qr.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,7 +20,7 @@ function qrImage(id) {
 export function receiptHTML(s) {
   const subtotal = s.items.reduce((sum,i)=>sum+Math.round(i.qty*i.price),0);
   const lines = s.items.map((i,n)=>'<div>'+escape(String(n+1).padStart(3,'0')+' '+(i.code||'')+' '+i.name)+'</div>'+line(i.qty.toLocaleString('pt-BR')+' × '+currency(i.price),currency(Math.round(i.qty*i.price)))).join('');
-  return '<h3>BOA VENTURA</h3><p>CUPOM DE DEMONSTRAÇÃO<br>SEM VALOR FISCAL</p><hr>'+lines+'<hr>'+line('Qtd. de itens',s.items.length)+line('Subtotal',currency(subtotal))+line('Desconto',currency(subtotal-s.total))+line('Valor a pagar',currency(s.total))+line(s.payment,currency(s.received??s.total))+line('Troco',currency((s.received??s.total)-s.total))+'<hr><p>'+escape(s.date)+' · '+escape(s.operator)+'<br>'+escape(s.status)+(s.returned?'<br>VENDA DEVOLVIDA':'')+'</p><p>'+qrImage(s.id)+'<br>Identificador da venda<br>'+escape(s.id)+'</p>';
+  return '<h3>BOA VENTURA</h3><p>CUPOM DE DEMONSTRAÇÃO<br>SEM VALOR FISCAL</p><hr>'+lines+'<hr>'+line('Qtd. de itens',s.items.length)+line('Subtotal',currency(subtotal))+line('Desconto',currency(subtotal-s.total+(s.credit?.fee||0)))+(s.credit?line('Taxa repassada ('+s.credit.percent+'%)',currency(s.credit.fee))+line('Parcelas',installmentText(s.credit.amounts,currency)):'')+line('Valor a pagar',currency(s.total))+line(s.payment,currency(s.received??s.total))+line('Troco',currency((s.received??s.total)-s.total))+'<hr><p>'+escape(s.date)+' · '+escape(s.operator)+'<br>'+escape(s.status)+(s.returned?'<br>VENDA DEVOLVIDA':'')+'</p><p>'+qrImage(s.id)+'<br>Identificador da venda<br>'+escape(s.id)+'</p>';
 }
 
 export function showReceipt(s) {
