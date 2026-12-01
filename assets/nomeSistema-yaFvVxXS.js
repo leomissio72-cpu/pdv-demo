@@ -1,1 +1,0 @@
-var e=`Red Cow Enterprise`;function t(t){return typeof t!=`string`||!t.includes(`Gestão de Franquias`)?t:t.split(`Gestão de Franquias`).join(e)}function n(e){if(!e)return e;let n=t(e.appName),r=t(e.companyName);return n===e.appName&&r===e.companyName?e:{...e,appName:n,companyName:r}}export{t as n,n as r,e as t};
