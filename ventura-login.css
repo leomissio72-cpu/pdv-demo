@@ -1,2 +1,16 @@
 .login-futuro{background:linear-gradient(90deg,#0003,#0007),url('./loja/fachada.webp') center/cover!important}#login-title:before{content:'';display:block;background:url('./loja/logo.webp') center/contain no-repeat;height:clamp(90px,18vh,160px);margin:0 auto 10px}#btn-submit-login{background:#ae1724;color:white}#btn-submit-login:hover{background:#90121e}
 button:not(:disabled):active{transform:translateY(1px);filter:brightness(.86)}button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+
+:root{--ventura-red:#ad1727;--ventura-ink:#19191c;--ventura-paper:#fff}
+body{background:#f5f4f4;color:#19191c}
+[class*="bg-[#0f2240]"],[class*="bg-[#10192c]"]{background-color:#19191c!important}
+[class*="bg-[#0f2240]"] nav button{color:#eee!important}
+[class*="bg-[#0f2240]"] button:hover{background-color:#393337!important}
+[class*="bg-[#0f2240]"] [class*="text-[#5b7ba8]"]{color:#c8bec0!important}
+[class*="bg-[#0f2240]"] [class*="border-[#1e3a5f]"]{border-color:#413a3c!important}
+button[aria-current="page"],[class*="bg-[#2563eb]"],[class*="bg-[#3c63da]"],button.bg-blue-600,button.primary,#btn-submit-login{background-color:#ad1727!important;color:white!important;border-color:#ad1727!important}
+button[aria-current="page"]{box-shadow:inset 3px 0 0 #fff!important}
+[class*="text-[#152238]"],[class*="text-[#0f2240]"]{color:#19191c!important}
+[class*="bg-[#f4f7fb]"],[class*="bg-[#f1f5f9]"]{background-color:#f5f4f4!important}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ad1727!important;outline-offset:2px}
+button:not(:disabled):active{transform:translateY(1px);filter:brightness(.85)}
