@@ -20,7 +20,8 @@ function qrImage(id) {
 export function receiptHTML(s) {
   const subtotal = s.items.reduce((sum,i)=>sum+Math.round(i.qty*i.price),0);
   const lines = s.items.map((i,n)=>'<div>'+escape(String(n+1).padStart(3,'0')+' '+(i.code||'')+' '+i.name)+'</div>'+line(i.qty.toLocaleString('pt-BR')+' × '+currency(i.price),currency(Math.round(i.qty*i.price)))).join('');
-  return '<h3>BOA VENTURA</h3><p>CUPOM DE DEMONSTRAÇÃO<br>SEM VALOR FISCAL</p><hr>'+lines+'<hr>'+line('Qtd. de itens',s.items.length)+line('Subtotal',currency(subtotal))+line('Desconto',currency(subtotal-s.total+(s.credit?.fee||0)))+(s.credit?line('Taxa repassada ('+s.credit.percent+'%)',currency(s.credit.fee))+line('Parcelas',installmentText(s.credit.amounts,currency)):'')+line('Valor a pagar',currency(s.total))+line(s.payment,currency(s.received??s.total))+line('Troco',currency((s.received??s.total)-s.total))+'<hr><p>'+escape(s.date)+' · '+escape(s.operator)+'<br>'+escape(s.status)+(s.returned?'<br>VENDA DEVOLVIDA':'')+'</p><p>'+qrImage(s.id)+'<br>Identificador da venda<br>'+escape(s.id)+'</p>';
+  const consumidor = s.cpf ? '<div>CPF/CNPJ: '+escape(s.cpf)+'</div>' : '<div>Consumidor não identificado</div>';
+  return '<h3>BOA VENTURA</h3><p>CUPOM DE DEMONSTRAÇÃO<br>SEM VALOR FISCAL</p><hr>'+consumidor+(s.pedido?line('Encomenda nº', s.pedido):'')+'<hr>'+lines+'<hr>'+line('Qtd. de itens',s.items.length)+line('Subtotal',currency(subtotal))+line('Desconto',currency(subtotal-s.total+(s.credit?.fee||0)))+(s.credit?line('Taxa repassada ('+s.credit.percent+'%)',currency(s.credit.fee))+line('Parcelas',installmentText(s.credit.amounts,currency)):'')+line('Valor a pagar',currency(s.total))+line(s.payment,currency(s.received??s.total))+line('Troco',currency((s.received??s.total)-s.total))+'<hr><p>'+escape(s.date)+' · '+escape(s.operator)+'<br>'+escape(s.status)+(s.returned?'<br>VENDA DEVOLVIDA':'')+'</p><p>'+qrImage(s.id)+'<br>Identificador da venda<br>'+escape(s.id)+'</p>';
 }
 
 export function showReceipt(s) {
@@ -29,15 +30,17 @@ export function showReceipt(s) {
   dialog.id='bv-receipt';
   const width = localStorage.getItem('bv-paper')==='58'?'58':'80';
   const css = document.createElement('style');
-  css.textContent = '#bv-receipt{color:#111;background:white;border:1px solid #bbb;padding:3mm;max-height:94vh;max-width:95vw}#bv-receipt article{font:12px monospace;line-height:1.35;width:var(--bv-width);max-width:100%;overflow-wrap:anywhere}#bv-receipt h3,#bv-receipt p{text-align:center}#bv-receipt hr{border:0;border-top:1px dashed}#bv-receipt .bv-line{display:flex;justify-content:space-between;gap:3mm}#bv-receipt footer{display:flex;gap:4px;flex-wrap:wrap}@media print{@page{margin:0}html,body{height:auto!important;overflow:visible!important;background:white!important}body>*:not(#bv-receipt){display:none!important}#bv-receipt[open]{display:block;position:static;margin:0;padding:2mm;border:none;overflow:visible;max-height:none}#bv-receipt footer{display:none}#bv-receipt::backdrop{background:white}}';
-  dialog.innerHTML='<article>'+receiptHTML(s)+'</article><footer><label>Papel <select><option>58</option><option>80</option></select> mm</label><button>Imprimir</button><button>Fechar</button></footer>';
+  // Janela do cupom: o papel rola no meio e os botões ficam sempre visíveis embaixo.
+  css.textContent = '#bv-receipt[open]{position:fixed;inset:0;margin:auto;height:fit-content;display:flex;flex-direction:column;color:#111;background:white;border:1px solid #bbb;border-radius:12px;padding:0;max-height:92vh;max-width:95vw;box-shadow:0 20px 60px #0004}#bv-receipt::backdrop{background:#0f172a99}#bv-receipt .bv-papel{overflow:auto;padding:4mm;background:#f4f4f5}#bv-receipt article{font:12px monospace;line-height:1.35;width:var(--bv-width);max-width:100%;overflow-wrap:anywhere;background:white;margin:auto;padding:3mm;box-shadow:0 1px 4px #0002}#bv-receipt h3,#bv-receipt p{text-align:center}#bv-receipt hr{border:0;border-top:1px dashed}#bv-receipt .bv-line{display:flex;justify-content:space-between;gap:3mm}#bv-receipt footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border-top:1px solid #e5e7eb;background:white;font:14px system-ui,sans-serif}#bv-receipt footer label{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:#475569;font-size:12px}#bv-receipt footer select{padding:2px 6px;border:1px solid #cbd5e1;border-radius:6px}#bv-receipt footer button{padding:12px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;border:1px solid #cbd5e1;background:white;color:#334155}#bv-receipt footer .bv-imprimir{background:#374151;border-color:#374151;color:white}#bv-receipt footer button:hover{filter:brightness(.95)}@media print{@page{margin:0}html,body{height:auto!important;overflow:visible!important;background:white!important}body>*:not(#bv-receipt){display:none!important}#bv-receipt[open]{display:block;position:static;margin:0;padding:0;border:none;box-shadow:none;overflow:visible;max-height:none}#bv-receipt .bv-papel{padding:0;background:white;overflow:visible}#bv-receipt article{box-shadow:none;padding:2mm;margin:0}#bv-receipt footer{display:none}#bv-receipt::backdrop{background:white}}';
+  dialog.innerHTML='<div class="bv-papel"><article>'+receiptHTML(s)+'</article></div><footer><label>Papel da térmica <select aria-label="Largura do papel"><option>58</option><option>80</option></select> mm</label><button class="bv-imprimir" type="button">🖨 Imprimir</button><button class="bv-fechar" type="button">Fechar sem imprimir</button></footer>';
   dialog.append(css);
   const select=dialog.querySelector('select');
   function paper(){dialog.style.setProperty('--bv-width',select.value==='58'?'48mm':'72mm');localStorage.setItem('bv-paper',select.value)}
   select.value=width;paper();
   select.onchange=paper;
-  const [print,close]=dialog.querySelectorAll('button');
+  const print=dialog.querySelector('.bv-imprimir'), close=dialog.querySelector('.bv-fechar');
+  // Mesma impressão que já funcionava na térmica (janela de impressão do navegador com o cupom sozinho).
   print.onclick=()=>window.print();close.onclick=()=>dialog.close();
   dialog.onclose=()=>dialog.remove();
-  document.body.append(dialog);dialog.showModal();
+  document.body.append(dialog);dialog.showModal();print.focus();
 }
