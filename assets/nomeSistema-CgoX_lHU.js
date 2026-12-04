@@ -1,1 +1,0 @@
-var e=`Gestão do Aventura`,t=[`Gestão de Franquias`,`Red Cow Enterprise S.A.`,`Red Cow Enterprise`];function n(n){return typeof n!=`string`||!t.some(e=>n.includes(e))?n:t.reduce((t,n)=>t.split(n).join(e),n)}function r(e){if(!e)return e;let t=n(e.appName),r=n(e.companyName);return t===e.appName&&r===e.companyName?e:{...e,appName:t,companyName:r}}export{n,r,e as t};

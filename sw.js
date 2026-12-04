@@ -1,11 +1,11 @@
-/* Service worker do Gestão do Aventura: só recebe e mostra notificações push (não guarda páginas). */
+/* Service worker do Red Cow Enterprise: só recebe e mostra notificações push (não guarda páginas). */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
   let dados = {};
-  try { dados = event.data ? event.data.json() : {}; } catch { dados = { title: "Gestão do Aventura", body: event.data ? event.data.text() : "" }; }
-  const titulo = dados.title || "Gestão do Aventura";
+  try { dados = event.data ? event.data.json() : {}; } catch { dados = { title: "Red Cow Enterprise", body: event.data ? event.data.text() : "" }; }
+  const titulo = dados.title || "Red Cow Enterprise";
   event.waitUntil(self.registration.showNotification(titulo, {
     body: dados.body || "",
     icon: "/icone-192.png",
