@@ -30,3 +30,12 @@ body:has(#pdv-carrinho) button.fixed:has(svg):not([aria-label]){scroll-margin-bo
 #pdv-carrinho .h-14{height:2.5rem}#pdv-carrinho :is(select,input){font-size:.82rem}
 #pdv-carrinho .grid:has(>.pdv-forma){grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+.ventura-menu-trigger{align-self:flex-start;margin:.3rem .7rem 0;border:1px solid #ccc;border-radius:.45rem;padding:.3rem .65rem;background:white;color:#20242a;font-weight:650}
+.ventura-menu-tools #main-topbar{display:block;position:static;height:auto;padding:.5rem .65rem;background:transparent;color:inherit;border:0;box-shadow:none!important}
+.ventura-menu-tools #main-topbar>div:first-child{padding:.2rem .25rem .45rem}.ventura-menu-tools #main-topbar>div:first-child span{color:inherit}
+.ventura-menu-tools #main-topbar>div:last-child{display:flex;flex-wrap:wrap;gap:.35rem}.ventura-menu-tools #btn-mobile-menu-toggle,.ventura-menu-tools #main-topbar>div:last-child>div:not(#user-profile-summary){display:none}
+.ventura-menu-tools #main-topbar button:not(#btn-mobile-menu-toggle),.ventura-menu-tools #user-profile-summary{display:flex;align-items:center;min-height:32px}
+.ventura-menu-tools #main-topbar button span{display:inline}.ventura-menu-tools #user-profile-summary{order:-1;flex-basis:100%}
+.ventura-menu-tools.tools-compact #main-topbar>div:first-child,.ventura-menu-tools.tools-compact #main-topbar button span,.ventura-menu-tools.tools-compact #user-profile-summary>div:last-child{display:none}
+.ventura-menu-tools.tools-compact #main-topbar>div:last-child{justify-content:center}.ventura-menu-tools.tools-compact #user-profile-summary{justify-content:center}
