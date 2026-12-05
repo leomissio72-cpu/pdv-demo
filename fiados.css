@@ -7,3 +7,5 @@
 .pdv-caixa{padding-bottom:6.5rem}
 body:has(#pdv-carrinho) button.fixed:has(svg):not([aria-label]){scroll-margin-bottom:5rem}
 @media(max-width:1279px){.pdv-caixa:has(#pdv-carrinho:focus-within)>button.fixed{visibility:hidden}}
+
+.pdv-caixa,.pdv-caixa>*{min-width:0;max-width:100%}.pdv-caixa{width:100%;grid-template-columns:minmax(0,1fr)}@media(min-width:1250px){.pdv-caixa{grid-template-columns:minmax(0,1fr) minmax(0, min(36%,430px))}}.pdv-caixa .relative.flex-1,#pdv-carrinho :is(input,select,fieldset){min-width:0;max-width:100%}#pdv-carrinho fieldset{display:grid;gap:.45rem}.pdv-caixa .grid:has(>.pdv-forma){display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(96px,100%),1fr))!important}#pdv-carrinho button{white-space:normal}.ventura-fiados .fiado-summary{display:flex;flex-wrap:wrap;gap:.6rem}.fiado-summary>li{padding:.6rem;background:#f4f5f7;border-radius:.5rem}
