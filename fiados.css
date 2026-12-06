@@ -39,3 +39,5 @@ body:has(#pdv-carrinho) button.fixed:has(svg):not([aria-label]){scroll-margin-bo
 .ventura-menu-tools #main-topbar button span{display:inline}.ventura-menu-tools #user-profile-summary{order:-1;flex-basis:100%}
 .ventura-menu-tools.tools-compact #main-topbar>div:first-child,.ventura-menu-tools.tools-compact #main-topbar button span,.ventura-menu-tools.tools-compact #user-profile-summary>div:last-child{display:none}
 .ventura-menu-tools.tools-compact #main-topbar>div:last-child{justify-content:center}.ventura-menu-tools.tools-compact #user-profile-summary{justify-content:center}
+
+.ficha-fiado{padding:.7rem .85rem;border:1px solid #dac6c8;border-left:3px solid #a51a2a;border-radius:.55rem;background:#fff;color:#241c1d;min-width:0}.ficha-fiado h3{margin:0 0 .45rem;font-weight:750;font-size:.98rem}.ficha-fiado dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:.45rem .75rem;margin:0}.ficha-fiado dt{font-size:.7rem;color:#615559}.ficha-fiado dd{margin:0;font-size:.87rem;font-weight:650;overflow-wrap:anywhere}.ficha-fiado dl>div:nth-child(7) dd{color:#9a182a}
