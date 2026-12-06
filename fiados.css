@@ -41,3 +41,8 @@ body:has(#pdv-carrinho) button.fixed:has(svg):not([aria-label]){scroll-margin-bo
 .ventura-menu-tools.tools-compact #main-topbar>div:last-child{justify-content:center}.ventura-menu-tools.tools-compact #user-profile-summary{justify-content:center}
 
 .ficha-fiado{padding:.7rem .85rem;border:1px solid #dac6c8;border-left:3px solid #a51a2a;border-radius:.55rem;background:#fff;color:#241c1d;min-width:0}.ficha-fiado h3{margin:0 0 .45rem;font-weight:750;font-size:.98rem}.ficha-fiado dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:.45rem .75rem;margin:0}.ficha-fiado dt{font-size:.7rem;color:#615559}.ficha-fiado dd{margin:0;font-size:.87rem;font-weight:650;overflow-wrap:anywhere}.ficha-fiado dl>div:nth-child(7) dd{color:#9a182a}
+
+.pdv-caixa .grid:has(>.pdv-card){grid-template-columns:repeat(auto-fill,minmax(min(100%,172px),1fr));gap:.7rem}
+.pdv-caixa .pdv-card .aspect-square{height:clamp(132px,18vh,190px);background:#fff;border-radius:.55rem}
+.pdv-caixa .pdv-card .aspect-square img{object-fit:contain;padding:.35rem}
+@media(max-width:600px){.pdv-caixa .grid:has(>.pdv-card){grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}.pdv-caixa .pdv-card .aspect-square{height:clamp(110px,33vw,168px)}}
