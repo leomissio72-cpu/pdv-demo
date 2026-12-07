@@ -1,0 +1,1 @@
+var e=e=>`${e.getUTCFullYear()}-${String(e.getUTCMonth()+1).padStart(2,`0`)}-${String(e.getUTCDate()).padStart(2,`0`)}`,t=(t,n)=>{let r=new Date(`${t}T12:00:00Z`);return r.setUTCDate(r.getUTCDate()+n),e(r)},n=()=>new Date().toLocaleDateString(`sv-SE`,{timeZone:`America/Sao_Paulo`});export{t as n,n as t};
