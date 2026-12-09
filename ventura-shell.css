@@ -1,7 +1,27 @@
 @media screen{
 .app-shell:not(.theme-dark){background:#f5f3f0;color:#262124}
-.app-shell main{width:100%;max-width:1600px;padding-inline:clamp(12px,2.3vw,36px)}
-.ventura-page-heading{font-size:clamp(1.55rem,2.45vw,2.5rem);font-weight:800;line-height:1.12;letter-spacing:-.05em;margin:.42em 0 .5em}
+.app-shell main {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding-inline: clamp(.65rem, 1.15vw, 1.25rem);
+  padding-top: .4rem;
+}
+/* Preserve a page name for screen readers without reserving a title row. */
+.app-shell main .ventura-page-heading,
+#pdv-fornecedores ~ .flex.items-end > div > h2:has(+ p) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.ventura-menu-tools #main-topbar > div:first-child { display: none; }
+.app-shell main > .ventura-page-heading + * { margin-block-start: 0; }
 .app-shell .ventura-rail{background:#241f21!important;color:#f8f5f6;font-family:inherit}
 .ventura-rail>div:first-child{border-left:4px solid #c62744;border-bottom:1px solid #574a50}
 .ventura-rail>div:first-child .min-w-0:has(p)::after{content:var(--nome-sistema,"Gestão do Ventura");display:block;color:white;font-size:1rem;font-weight:750;margin-top:4px}
@@ -16,4 +36,70 @@
 .pdv-caixa .pdv-chip-on,.pdv-caixa .pdv-forma-on{background:var(--pdv-cor,#aa1834);color:white}.pdv-caixa button:active{transform:translateY(1px)}
 @media(min-width:1050px){.pdv-caixa:has(#pdv-carrinho){grid-template-columns:minmax(0,1fr) minmax(315px,33%)}}
 @media(max-width:600px){.pdv-caixa .grid:has(>.pdv-card){grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
+@media screen {
+  .app-shell {
+    --consulta-fundo: #f2eff0;
+    --consulta-texto: #30242a;
+    --consulta-borda: #c9bdc1;
+    --consulta-marca: var(--cor-destaque, #a51e3a);
+  }
+  .app-shell.theme-dark {
+    --consulta-fundo: #312b30;
+    --consulta-texto: #fcf5f7;
+    --consulta-borda: #65575e;
+    --consulta-marca: #f099ad;
+  }
+
+  /* A colored edge identifies generated and calculated values even without color vision. */
+  .app-shell main :is(input[readonly], textarea[readonly], output),
+  .app-shell #pdv-carrinho :is(.grid:has(#pdv-desconto), .grid:has(> #pdv-recebido)) > b {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    background: var(--consulta-fundo);
+    color: var(--consulta-texto);
+    border: 1px solid var(--consulta-borda);
+    border-inline-start: 3px solid var(--consulta-marca);
+    border-radius: .4rem;
+    padding: .35rem .6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .app-shell main output { display: block; overflow-wrap: anywhere; }
+  .app-shell main :is(input, select, textarea):disabled {
+    background-color: var(--consulta-fundo);
+    color: var(--consulta-texto);
+    border-style: dashed;
+    opacity: .85;
+    cursor: not-allowed;
+  }
+  .app-shell .ficha-fiado dl { gap: .35rem; }
+  .app-shell .ficha-fiado dl > div {
+    background: var(--consulta-fundo);
+    border-inline-start: 2px solid var(--consulta-borda);
+    border-radius: .3rem;
+    padding: .35rem .5rem;
+    min-width: 0;
+  }
+  .app-shell .ficha-fiado dl :is(dt, dd) { color: var(--consulta-texto); }
+  .app-shell .ficha-fiado dd { font-weight: 750; font-variant-numeric: tabular-nums; }
+  .app-shell .ficha-fiado dl > div:nth-child(7) { border-inline-start-color: var(--consulta-marca); }
+
+  /* Group buttons have a bordered background. Their page links keep a lighter indentation. */
+  .ventura-rail button[aria-expanded][title="Expandir"],
+  .ventura-rail button[aria-expanded][title="Recolher"] {
+    background: #403538;
+    color: #fff !important;
+    border: 1px solid #65565c;
+    border-inline-start: 3px solid var(--cor-destaque, #b8334d);
+    border-radius: .5rem;
+    padding: .55rem .65rem;
+    margin-block: .2rem;
+  }
+  .ventura-rail button[aria-expanded=true][title="Recolher"] { background: #563c43; }
+  .ventura-rail nav { padding-inline-start: .3rem; }
+  .ventura-rail button:focus-visible { outline: 2px solid #ffb4c4; outline-offset: -2px; }
+  .ventura-rail > div:first-child { padding-block: .55rem; }
+  .ventura-rail .ventura-menu-tools #main-topbar { padding-block: .25rem; }
 }
