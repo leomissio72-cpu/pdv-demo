@@ -1,76 +1,155 @@
+/*
+ * Aparência / marca do assinante: nome do sistema, frase, logo, capa do login, cores, fonte e tamanho.
+ * - Salva NO SERVIDOR (o app recebe o evento "ventura-aparencia-salvar" e grava a seção "aparencia"),
+ *   então vale em todos os computadores e celulares, inclusive na tela de login.
+ * - Guarda uma cópia neste aparelho só para a marca aparecer na hora, antes de o servidor responder.
+ */
 (() => {
   const proto = !!document.querySelector('.brand') && !document.querySelector('#root');
-  const key = proto ? 'ventura.prototype.appearance.v1' : 'ventura.appearance.v1';
-  const palette = {background:'#f4f3f0',text:'#211f20',accent:'#ae1833'};
-  const fonts=['Arial','Verdana','Georgia','Tahoma','Trebuchet MS'];
-  let saved = {};
-  try {saved=JSON.parse(localStorage.getItem(key)) || {}} catch {}
-  const style=document.createElement('style');
-  style.media='screen'; document.head.append(style);
-  const validImage=value=>typeof value==='string' && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(value);
-  function apply(p){
-    const rules=[];
-    if (/^#[\da-f]{6}$/i.test(p.background)) rules.push('body,.app-shell,.app-shell main,main{background:'+p.background+'!important}');
-    if (/^#[\da-f]{6}$/i.test(p.text)) rules.push('main,main :is(h1,h2,h3,label,td,th,article,p),.app-shell main{color:'+p.text+'!important}');
-    if (/^#[\da-f]{6}$/i.test(p.accent)) rules.push('.app-shell,.pdv-caixa{--pdv-cor:'+p.accent+'!important}.pdv-btn,.primary,nav button.active,.pdv-caixa .pdv-card:after{background:'+p.accent+'!important;color:white}');
-    if(fonts.includes(p.font))rules.push('body,.app-shell,main,button,select,input,textarea{font-family:"'+p.font+'",sans-serif!important}');
-    if([14,16,18,20,22].includes(Number(p.size)))rules.push('html{font-size:'+Number(p.size)+'px!important}body,main{font-size:1rem}');
-    if(validImage(p.cover)){
-      const bg='linear-gradient(90deg,#0002,#0007),url('+p.cover+')';
-      rules.push('[aria-labelledby="login-title"]>.bg-cover,.brand{background-image:'+bg+'!important;background-size:cover;background-position:center '+(Math.min(100,Math.max(0,Number(p.position)||0)))+'%!important}');
-    }
-    if(validImage(p.logo))rules.push('img[src*="boa-ventura-logo"]{content:url('+p.logo+')} .brand:before{content:"";display:block;height:48px;background:url('+p.logo+') left center/contain no-repeat}');
-    style.textContent=rules.join('\n');
+  const CHAVE = proto ? 'ventura.prototype.appearance.v1' : 'ventura.marca.v2';
+  const ANTIGA = 'ventura.appearance.v1';
+  const padrao = { fundo: '#f4f3f0', letras: '#211f20', destaque: '#4b5563' };
+  const fontes = ['Inter', 'Arial', 'Verdana', 'Georgia', 'Tahoma', 'Trebuchet MS'];
+  const tamanhos = [14, 15, 16, 17, 18, 20];
+  const cor = (v) => typeof v === 'string' && /^#[\da-f]{6}$/i.test(v);
+  const img = (v) => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(v);
+  const escurecer = (hex, f = 0.82) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
+  const aspas = (t) => '"' + String(t).replace(/["\\]/g, '\\$&') + '"';
+
+  /** Preferências antigas (só deste navegador) viram o formato novo, para ninguém perder o que já tinha feito. */
+  function lerCache() {
+    try {
+      const novo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+      if (novo) return novo;
+      const v = JSON.parse(localStorage.getItem(ANTIGA) || 'null');
+      if (v) return { fundo: v.background, letras: v.text, destaque: v.accent, fonte: v.font, tamanho: Number(v.size) || undefined, capa: v.cover, logo: v.logo, posicaoCapa: v.position, _migrar: true };
+    } catch {}
+    return {};
   }
-  apply(saved);
-  let openDialog;
-  function open(){
-    if(openDialog?.open)return;
-    const dlg=document.createElement('dialog');openDialog=dlg;dlg.setAttribute('aria-label','Aparência da loja');
-    const form=document.createElement('form');dlg.append(form);
-    dlg.style.cssText='margin:auto;width:min(460px,94vw);max-height:90dvh;overflow:auto;padding:20px;border:1px solid #bbb;border-radius:14px;background:white;color:#242024;z-index:100';
-    form.innerHTML='<h2>Aparência da loja</h2><p>Preferências deste navegador.</p>';
-    let draft={...saved},pending=0;
-    const preview=document.createElement('div');preview.style.cssText='padding:16px;margin-block:12px;border:1px solid #ccc;border-radius:8px;';
-    const image=document.createElement('img');image.alt='Logo';image.style.cssText='height:42px;max-width:110px;object-fit:contain;background:white;';
-    const sample=document.createElement('b');sample.textContent=' Boa Ventura';
-    preview.append(image,sample);form.append(preview);
-    function paint(){
-      preview.style.backgroundColor=draft.background||palette.background;
-      preview.style.backgroundImage=validImage(draft.cover)?'url('+draft.cover+')':'none';
-      preview.style.backgroundSize='cover';preview.style.backgroundPosition='center '+(draft.position??50)+'%';
-      preview.style.color=draft.text||palette.text;preview.style.fontFamily=draft.font||'inherit';preview.style.fontSize=(draft.size||16)+'px';preview.style.borderLeft='6px solid '+(draft.accent||palette.accent);
-      image.hidden=!validImage(draft.logo);if(!image.hidden)image.src=draft.logo;
+  let atual = lerCache();
+  const estilo = document.createElement('style');
+  estilo.media = 'screen'; document.head.append(estilo);
+  const nomePadrao = document.title || 'Gestão do Ventura';
+
+  function aplicar(p) {
+    p = p || {};
+    const r = [];
+    if (cor(p.fundo)) r.push('body,.app-shell,.app-shell main,main{background:' + p.fundo + '!important}');
+    if (cor(p.letras)) r.push('main,main :is(h1,h2,h3,label,td,th,article,p),.app-shell main{color:' + p.letras + '!important}');
+    if (cor(p.destaque)) {
+      // Destaque vale no sistema inteiro: menu, botões, abas e caixa.
+      r.push(':root,.app-shell,.pdv-caixa{--cor-destaque:' + p.destaque + '!important;--cor-destaque-escura:' + escurecer(p.destaque) + '!important;--pdv-cor:' + p.destaque + '!important}');
+      r.push('.pdv-btn,.primary,nav button.active,.pdv-caixa .pdv-card:after,#btn-submit-login{background:' + p.destaque + '!important;border-color:' + p.destaque + '!important;color:white!important}');
     }
-    function field(title,el){const l=document.createElement('label');l.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:14px';el.style.maxWidth='60%';l.append(title,el);form.append(l)}
-    const status=document.createElement('small');status.setAttribute('role','status');
-    for(const [name,title] of [['cover','Foto de capa do login'],['logo','Logo da loja']]){
-      const el=document.createElement('input');el.type='file';el.accept='image/jpeg,image/png,image/webp';field(title,el);
-      el.onchange=async()=>{
-        const f=el.files[0];if(!f)return;
-        pending++;el.disabled=true;let bitmap;
-        try{bitmap=await createImageBitmap(f);const canvas=document.createElement('canvas'),max=name==='logo'?400:1400,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
-          canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-          canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);draft[name]=canvas.toDataURL('image/webp',.82);draft.position??=50;paint();status.textContent='';
-        }catch{status.textContent='Escolha uma imagem JPG, PNG ou WebP válida.'}finally{bitmap?.close();pending--;el.disabled=false}
-      }
+    if (fontes.includes(p.fonte)) r.push('body,.app-shell,main,button,select,input,textarea{font-family:"' + p.fonte + '",sans-serif!important}');
+    // Tamanho: aumenta/diminui a tela inteira por igual (também os textos com medida fixa).
+    if (tamanhos.includes(Number(p.tamanho)) && Number(p.tamanho) !== 16) r.push('.app-shell,[aria-labelledby="login-title"]{zoom:' + (Number(p.tamanho) / 16).toFixed(4) + '}');
+    if (img(p.capa)) {
+      const bg = 'linear-gradient(90deg,#0002,#0007),url(' + p.capa + ')';
+      r.push('[aria-labelledby="login-title"]>.bg-cover,.login-futuro,.brand{background-image:' + bg + '!important;background-size:cover;background-position:center ' + Math.min(100, Math.max(0, Number(p.posicaoCapa ?? 50))) + '%!important}');
     }
-    const pos=document.createElement('input');pos.type='range';pos.min=0;pos.max=100;pos.value=draft.position??50;pos.oninput=()=>{draft.position=Number(pos.value);paint()};field('Enquadramento vertical da capa',pos);
-    for(const [name,title] of [['background','Fundo'],['accent','Destaque'],['text','Letras']]){
-      const el=document.createElement('input');el.type='color';el.value=draft[name]||palette[name];el.oninput=()=>{draft[name]=el.value;paint()};field(title,el)
-    }
-    for(const [name,title,options] of [['font','Fonte',fonts],['size','Tamanho das letras',[14,16,18,20,22]]]){
-      const el=document.createElement('select');el.add(new Option('Padrão',''));for(const value of options)el.add(new Option(name==='size'?value+' px':value,value));el.value=draft[name]||'';el.onchange=()=>{draft[name]=el.value;paint()};field(title,el)
-    }
-    const footer=document.createElement('footer');footer.style.cssText='display:flex;flex-wrap:wrap;gap:7px;margin-top:14px';
-    function button(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='border:1px solid #aaa;border-radius:7px;padding:7px 10px;cursor:pointer';b.onclick=action;footer.append(b)}
-    function commit(p){if(pending){status.textContent='Aguarde o carregamento da imagem.';return}try{localStorage.setItem(key,JSON.stringify(p));saved=p;apply(p);dlg.close()}catch{status.textContent='Não foi possível salvar neste navegador. Tente imagens menores.'}}
-    button('Salvar',()=>commit(draft));button('Cancelar',()=>dlg.close());button('Restaurar padrão',()=>commit({}));form.append(status,footer);form.onsubmit=e=>e.preventDefault();paint();document.body.append(dlg);dlg.onclose=()=>dlg.remove();dlg.showModal();
+    if (img(p.logo)) r.push('img[src*="boa-ventura-logo"],img[src*="loja/logo"]{content:url(' + p.logo + ')} .brand:before{content:"";display:block;height:48px;background:url(' + p.logo + ') left center/contain no-repeat}');
+    const nome = (p.nome || '').trim();
+    if (nome) r.push(':root{--nome-sistema:' + aspas(nome) + '}');
+    estilo.textContent = r.join('\n');
+    document.title = nome || nomePadrao;
+    document.querySelectorAll('[data-nome-sistema]').forEach((el) => {
+      if (!el.dataset.nomePadrao) el.dataset.nomePadrao = el.textContent || 'Gestão do Ventura';
+      const alvo = nome || el.dataset.nomePadrao;
+      if (el.textContent !== alvo) el.textContent = alvo;
+    });
+    document.querySelectorAll('[data-slogan-sistema]').forEach((el) => { el.textContent = (p.slogan || '').trim(); el.hidden = !p.slogan; });
   }
-  document.addEventListener('ventura-aparencia',open);
-  customElements.define('ventura-tools',class extends HTMLElement{
-    connectedCallback(){if(this.childElementCount)return;
-      const group=document.createElement('details'),title=document.createElement('summary'),button=document.createElement('button');
-      group.style.cssText='padding:8px;color:inherit;font-size:13px';title.style.cursor='pointer';title.textContent='🔧 Ferramentas';title.title='Ferramentas';button.type='button';button.textContent='🎨 Aparência';button.style.cssText='padding:8px;cursor:pointer';button.onclick=open;group.append(title,button);this.append(group)}
+  function guardar(p) { atual = p || {}; try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch {} aplicar(atual); }
+  aplicar(atual);
+  // Nome também nos elementos que aparecem depois (React desenha a tela aos poucos).
+  const nomeAtual = () => (atual.nome || '').trim();
+  new MutationObserver(() => { const n = nomeAtual(); if (n) document.querySelectorAll('[data-nome-sistema]').forEach((el) => { if (!el.dataset.nomePadrao) el.dataset.nomePadrao = el.textContent; if (el.textContent !== n) el.textContent = n; }); }).observe(document.documentElement, { childList: true, subtree: true });
+
+  // Marca oficial do servidor (vale para todos os aparelhos). Tenta de novo se o app ainda não ligou o modo demonstração.
+  const base = (document.querySelector('script[src*="ventura-appearance"]')?.getAttribute('src') || '').replace(/ventura-appearance\.js.*$/, '').replace(/\/$/, '');
+  async function buscarDoServidor(tentativa = 0) {
+    try {
+      const resp = await fetch('/api/aparencia', { cache: 'no-store' }).catch(() => fetch(base + '/api/aparencia', { cache: 'no-store' }));
+      if (!resp.ok) throw new Error();
+      const { aparencia } = await resp.json();
+      if (aparencia && Object.keys(aparencia).length) guardar(aparencia);
+    } catch { if (tentativa < 3) setTimeout(() => buscarDoServidor(tentativa + 1), 1500); }
+  }
+  if (!proto) setTimeout(() => buscarDoServidor(), 300);
+  // O app avisa quando os dados chegam/mudam (depois de entrar ou quando outro aparelho salvou).
+  document.addEventListener('ventura-aparencia-aplicar', (e) => { if (e.detail && typeof e.detail === 'object') guardar(e.detail); });
+
+  let janela;
+  function abrir() {
+    if (janela?.open) return;
+    const dlg = document.createElement('dialog'); janela = dlg; dlg.setAttribute('aria-label', 'Aparência e nome do sistema');
+    const form = document.createElement('form'); dlg.append(form);
+    dlg.style.cssText = 'margin:auto;width:min(480px,94vw);max-height:90dvh;overflow:auto;padding:20px;border:1px solid #bbb;border-radius:14px;background:white;color:#242024;z-index:100';
+    form.innerHTML = '<h2 style="font-size:18px;font-weight:800;margin:0 0 4px">Aparência e nome do sistema</h2><p style="font-size:13px;color:#555;margin:0">Vale para todos os computadores e celulares da sua conta, inclusive a tela de login.</p>';
+    const draft = { ...atual }; delete draft._migrar; let pendentes = 0;
+    const previa = document.createElement('div'); previa.style.cssText = 'padding:16px;margin-block:12px;border:1px solid #ccc;border-radius:8px;';
+    const logo = document.createElement('img'); logo.alt = 'Logo'; logo.style.cssText = 'height:42px;max-width:110px;object-fit:contain;background:white;vertical-align:middle;margin-right:8px';
+    const nomeP = document.createElement('b'), sloganP = document.createElement('div'); sloganP.style.cssText = 'font-size:.85em;opacity:.8';
+    previa.append(logo, nomeP, sloganP); form.append(previa);
+    function pintar() {
+      previa.style.backgroundColor = draft.fundo || padrao.fundo;
+      previa.style.backgroundImage = img(draft.capa) ? 'url(' + draft.capa + ')' : 'none';
+      previa.style.backgroundSize = 'cover'; previa.style.backgroundPosition = 'center ' + (draft.posicaoCapa ?? 50) + '%';
+      previa.style.color = draft.letras || padrao.letras; previa.style.fontFamily = draft.fonte || 'inherit'; previa.style.fontSize = (draft.tamanho || 16) + 'px'; previa.style.borderLeft = '6px solid ' + (draft.destaque || padrao.destaque);
+      logo.hidden = !img(draft.logo); if (!logo.hidden) logo.src = draft.logo;
+      nomeP.textContent = (draft.nome || '').trim() || nomePadrao; sloganP.textContent = draft.slogan || '';
+    }
+    function campo(titulo, el) { const l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:14px'; el.style.maxWidth = '60%'; l.append(titulo, el); form.append(l); return el; }
+    const status = document.createElement('p'); status.setAttribute('role', 'status'); status.style.cssText = 'font-size:13px;font-weight:600;min-height:1.2em';
+    for (const [nome, titulo, max] of [['nome', 'Nome do sistema', 40], ['slogan', 'Frase (opcional)', 80]]) {
+      const el = campo(titulo, document.createElement('input')); el.type = 'text'; el.maxLength = max; el.value = draft[nome] || ''; el.placeholder = nome === 'nome' ? nomePadrao : 'Ex.: Tudo para sua obra';
+      el.style.cssText = 'max-width:60%;width:60%;padding:6px 8px;border:1px solid #bbb;border-radius:6px'; el.oninput = () => { draft[nome] = el.value; pintar(); };
+    }
+    for (const [nome, titulo] of [['capa', 'Foto de capa do login'], ['logo', 'Logo da loja']]) {
+      const el = campo(titulo, document.createElement('input')); el.type = 'file'; el.accept = 'image/jpeg,image/png,image/webp';
+      el.onchange = async () => {
+        const f = el.files[0]; if (!f) return;
+        pendentes++; el.disabled = true; let bmp;
+        try {
+          bmp = await createImageBitmap(f);
+          const c = document.createElement('canvas'), max = nome === 'logo' ? 400 : 1400, e = Math.min(1, max / Math.max(bmp.width, bmp.height));
+          c.width = Math.max(1, Math.round(bmp.width * e)); c.height = Math.max(1, Math.round(bmp.height * e));
+          c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+          let q = .82, url = c.toDataURL('image/webp', q);
+          const limite = nome === 'logo' ? 340000 : 1150000;
+          while (url.length > limite && q > .4) { q -= .1; url = c.toDataURL('image/webp', q); }
+          if (url.length > limite) throw new Error('grande');
+          draft[nome] = url; draft.posicaoCapa ??= 50; pintar(); status.textContent = '';
+        } catch (err) { status.textContent = err?.message === 'grande' ? 'Imagem grande demais mesmo reduzida. Use uma menor.' : 'Escolha uma imagem JPG, PNG ou WebP válida.'; }
+        finally { bmp?.close(); pendentes--; el.disabled = false; }
+      };
+    }
+    const pos = campo('Enquadramento vertical da capa', document.createElement('input')); pos.type = 'range'; pos.min = 0; pos.max = 100; pos.value = draft.posicaoCapa ?? 50; pos.oninput = () => { draft.posicaoCapa = Number(pos.value); pintar(); };
+    for (const [nome, titulo] of [['fundo', 'Fundo'], ['destaque', 'Destaque (botões e menu)'], ['letras', 'Letras']]) {
+      const el = campo(titulo, document.createElement('input')); el.type = 'color'; el.value = draft[nome] || padrao[nome]; el.oninput = () => { draft[nome] = el.value; pintar(); };
+    }
+    for (const [nome, titulo, opcoes] of [['fonte', 'Fonte', fontes], ['tamanho', 'Tamanho das letras', tamanhos]]) {
+      const el = campo(titulo, document.createElement('select')); el.add(new Option('Padrão', '')); for (const v of opcoes) el.add(new Option(nome === 'tamanho' ? v + ' px' : v, v)); el.value = draft[nome] || ''; el.onchange = () => { draft[nome] = nome === 'tamanho' ? (Number(el.value) || undefined) : el.value || undefined; pintar(); };
+    }
+    const rodape = document.createElement('footer'); rodape.style.cssText = 'display:flex;flex-wrap:wrap;gap:7px;margin-top:14px';
+    function botao(rotulo, acao, principal) { const b = document.createElement('button'); b.type = 'button'; b.textContent = rotulo; b.style.cssText = 'border:1px solid #aaa;border-radius:7px;padding:8px 12px;cursor:pointer;font-weight:700' + (principal ? ';background:#374151;color:white;border-color:#374151' : ''); b.onclick = acao; rodape.append(b); return b; }
+    let salvando = false;
+    function salvar(p) {
+      if (pendentes) { status.textContent = 'Aguarde a imagem terminar de carregar.'; return; }
+      if (salvando) return; salvando = true; status.style.color = '#334155'; status.textContent = 'Salvando para todos os aparelhos…';
+      const limpo = Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== '' && v !== undefined && k !== '_migrar'));
+      document.dispatchEvent(new CustomEvent('ventura-aparencia-salvar', { detail: { dados: limpo, ok: (salvo) => { salvando = false; guardar(salvo || limpo); dlg.close(); }, erro: (msg) => { salvando = false; status.style.color = '#b91c1c'; status.textContent = msg || 'Não foi possível salvar.'; } } }));
+      // Sem o app (página de demonstração antiga ou protótipo): fica só neste aparelho.
+      setTimeout(() => { if (salvando && proto) { salvando = false; guardar(limpo); dlg.close(); } }, 400);
+    }
+    botao('Salvar', () => salvar(draft), true); botao('Cancelar', () => dlg.close()); botao('Restaurar padrão', () => { if (confirm('Voltar ao nome, cores e imagens padrão para todos os aparelhos?')) salvar({}); });
+    form.append(status, rodape); form.onsubmit = (e) => e.preventDefault(); pintar(); document.body.append(dlg); dlg.onclose = () => dlg.remove(); dlg.showModal();
+  }
+  document.addEventListener('ventura-aparencia', abrir);
+  if (!customElements.get('ventura-tools')) customElements.define('ventura-tools', class extends HTMLElement {
+    connectedCallback() { if (this.childElementCount) return;
+      const g = document.createElement('details'), t = document.createElement('summary'), b = document.createElement('button');
+      g.style.cssText = 'padding:8px;color:inherit;font-size:13px'; t.style.cursor = 'pointer'; t.textContent = '🔧 Ferramentas'; t.title = 'Ferramentas'; b.type = 'button'; b.textContent = '🎨 Aparência'; b.style.cssText = 'padding:8px;cursor:pointer'; b.onclick = abrir; g.append(t, b); this.append(g); }
   });
 })();

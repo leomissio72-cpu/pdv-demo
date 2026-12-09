@@ -4,7 +4,7 @@
 .ventura-page-heading{font-size:clamp(1.55rem,2.45vw,2.5rem);font-weight:800;line-height:1.12;letter-spacing:-.05em;margin:.42em 0 .5em}
 .app-shell .ventura-rail{background:#241f21!important;color:#f8f5f6;font-family:inherit}
 .ventura-rail>div:first-child{border-left:4px solid #c62744;border-bottom:1px solid #574a50}
-.ventura-rail>div:first-child .min-w-0:has(p)::after{content:"Gestão do Ventura";display:block;color:white;font-size:1rem;font-weight:750;margin-top:4px}
+.ventura-rail>div:first-child .min-w-0:has(p)::after{content:var(--nome-sistema,"Gestão do Ventura");display:block;color:white;font-size:1rem;font-weight:750;margin-top:4px}
 .ventura-rail nav button{color:#f0e8eb!important;font-size:.88rem;border-radius:9px;padding-block:.53rem}
 .ventura-rail nav button:hover{background:#413339!important}.ventura-rail nav button[aria-current=page]{background:#aa1c39!important;color:#fff!important}
 .ventura-rail button[aria-expanded],.ventura-toolbox summary{color:#d4c3c9!important;cursor:pointer;letter-spacing:.055em;font-size:.72rem;padding:.83rem .65rem .36rem;text-align:left}
