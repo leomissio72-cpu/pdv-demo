@@ -1,0 +1,66 @@
+@media screen {
+.dep-welcome,.dep-home{--wine:var(--cor-destaque,#a51c39);--ink:#251e23;--surface:#fff;--muted:#675e62;--line:#e7e1df;color:var(--ink)}
+.dep-welcome{display:grid;grid-template-columns:1.4fr 1fr;min-height:100dvh;background:#fff}
+.dep-welcome>.bg-cover{background:linear-gradient(135deg,#24172213,#261a2480),url("./loja/fachada.webp") center/cover}
+.dep-welcome section{width:min(85%,395px);margin:auto;padding-block:2rem}
+.dep-welcome img{height:96px;margin-bottom:2.3rem}
+.dep-welcome small,.dep-home header small{font-size:.72rem;letter-spacing:.1em;font-weight:800;text-transform:uppercase;color:var(--wine)}
+.dep-welcome h1{font-size:clamp(2rem,3.6vw,3.4rem);line-height:1.07;letter-spacing:-.05em;font-weight:800;margin:.8rem 0 1rem}
+.dep-welcome p,.dep-welcome footer{color:var(--muted);line-height:1.6}
+.dep-welcome footer{font-size:.8rem;margin-top:1rem}
+.dep-welcome button,.dep-home button{display:flex;align-items:center;justify-content:space-between;gap:.7rem;text-align:left;font-weight:700;cursor:pointer}
+.dep-welcome button,.dep-home .dep-primary{background:var(--wine);color:white;border-radius:11px;padding:.9rem 1.25rem}
+.dep-welcome button{width:100%;margin-top:2rem}
+.dep-welcome button:hover,.dep-home button:hover{filter:brightness(.92);text-decoration:underline}
+.dep-home{padding:clamp(.35rem,1.5vw,1.6rem);font-size:.93rem}
+.theme-dark .dep-home{--surface:#30282e;--ink:white;--muted:#d6cbd2;--line:#574b53}
+.theme-dark .dep-home header small{color:#ffadbb}
+.dep-home header,.dep-row{display:flex;align-items:center;justify-content:space-between;gap:.65rem}
+.dep-home h2{font-size:clamp(1.5rem,2.2vw,2rem);letter-spacing:-.045em;font-weight:800}
+.dep-metrics,.dep-columns{display:grid;gap:1rem;margin-top:1rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+.dep-columns{grid-template-columns:1.45fr 1fr}
+.dep-metrics button,.dep-columns section{background:var(--surface);border:1px solid var(--line);padding:1rem 1.25rem;border-radius:14px;box-shadow:0 3px 9px #3d252605}
+.dep-metrics button{display:grid;gap:.2rem}
+.dep-metrics strong{font-size:1.75rem;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.dep-home small{display:block;color:var(--muted);font-size:.79rem;font-weight:500}
+.dep-columns h3{font-size:1.08rem;font-weight:800;margin-bottom:.7rem}
+.dep-row,.dep-columns button{padding:.75rem 0;border-top:1px solid var(--line);width:100%}
+.dep-columns button span{color:var(--muted)}
+.dep-row strong{background:#fff1d6;color:#834600;border-radius:7px;font-size:.81rem;padding:.25rem .6rem;white-space:nowrap}
+.dep-row strong.empty{background:#ffe4e8;color:#9d1734}
+.ventura-rail>div:first-child .min-w-0:has(p)::after{content:var(--nome-sistema,"Depósito Boa Ventura");font-size:.86rem}
+.ventura-rail>div:first-child p{display:none}
+.ventura-rail>div:first-child .min-w-0{display:flex;align-items:center;gap:.7rem}
+.ventura-rail>div:first-child img{height:40px}
+.ventura-rail [aria-current=page]{background:#a51c39!important;color:white!important}
+@media(max-width:850px){
+.dep-welcome{grid-template-columns:1fr;grid-template-rows:24dvh auto}
+.dep-welcome img{height:68px;margin-bottom:1rem}
+.dep-columns{grid-template-columns:1fr}
+.dep-metrics{grid-template-columns:1fr 1fr;gap:.6rem}
+.dep-metrics button:first-child{grid-column:1/-1}
+.dep-metrics button,.dep-columns section{padding:.85rem}
+.dep-home header{flex-wrap:wrap}
+.dep-home .dep-primary{width:100%}
+.dep-columns section:last-child{order:-1}
+}
+}
+@media screen {
+  .app-shell [aria-label="Abrir o assistente de IA"]{display:none}
+  .app-shell .pdv-caixa .pdv-card:after{text-align:center;font-size:.82rem}
+  .app-shell .pdv-caixa .pdv-card:has(.opacity-60):after{background:#64585c}
+  .app-shell .pdv-caixa .pdv-card.opacity-60:after{content:"Esgotado";background:#64585c}
+  .dep-welcome h1{text-wrap:balance}
+  .ventura-rail .ventura-topo-btn{font-size:.74rem;min-height:34px}
+  .dep-home button:focus-visible,.dep-welcome button:focus-visible{outline:3px solid #3474b5;outline-offset:3px}
+}
+@media screen and (min-width:950px) {
+ .app-shell .pdv-caixa .grid:has(>.pdv-card){grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.55rem}
+ .app-shell .pdv-caixa .pdv-card .aspect-square{height:clamp(85px,13vh,158px)}
+ .app-shell #pdv-carrinho>div.flex-1.overflow-y-auto{min-height:45px;max-height:10vh}
+ .app-shell #pdv-carrinho .space-y-2>:not(:first-child){margin-top:.2rem}
+ .app-shell #pdv-carrinho>div:first-child{padding:.38rem .65rem}
+ .app-shell #pdv-carrinho .pdv-forma{min-height:32px}
+ .app-shell #pdv-carrinho .py-10{padding-block:.5rem}
+}
+:root,.app-shell{--cor-destaque:#a51c39}
