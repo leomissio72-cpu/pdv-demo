@@ -2,7 +2,7 @@ import {creditQuote, installmentText} from './credit.js';
 import {showReceipt} from './receipt.js';
 import {gerarCodigo,lerXmlNota,casarItem} from './nota.js';
 const root=document.querySelector('#app'), dialog=document.querySelector('#receipt');
-const key='pdv_deposito_turnos_v1', money=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const key='boa-ventura-balcao-demo-v1', money=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID(), day=()=>new Date().toLocaleDateString('sv-SE');
 const groups=['Clientes','Fornecedores','Vendedores','Produtos','Serviços','Cupons'];
@@ -10,36 +10,11 @@ const channels=['Balcão','Orçamento','Mesa','Comanda','Delivery','Agendamento'
 const payments=['Dinheiro','Pix manual','Pix integrado (demo)','Crédito','Débito','Fiado','Cheque','Boleto','Link de pagamento (demo)','Tap On (demo)','TEF (demo)'];
 const scenarios=['Autorização simulada','Rejeição simulada','Contingência simulada','Falha de impressão simulada'];
 const pages=['Vender','Pedidos','Cadastros','Estoque','Caixa','Financeiro','Fiscal','Relatórios','Catálogo','Devoluções','Etiquetas','Privacidade'];
-function initial(){return {records:[],orders:[],sales:[],moves:[],stock:[],accounts:[],shifts:[],cart:[],editing:null}}
+const seeds=[['Tomada 10 A',1290],['Fita isolante',790],['Torneira de jardim',2490]];
+function initial(){return {records:seeds.map(([name,price],i)=>({id:uid(),group:'Produtos',name,price,qty:20,code:String(1001+i)})),orders:[],sales:[],moves:[],stock:[],accounts:[],shifts:[],cart:[],editing:null}}
 const initialPage=window.frameElement?.dataset.page;
 let page=pages.includes(initialPage)?initialPage:'Vender',group='Clientes',user=window.frameElement?.dataset.operador,state;
-try{state={...initial(),...JSON.parse(localStorage.getItem(key))}}catch{root.textContent='Os dados locais não puderam ser lidos.';throw Error('Dados inválidos')}
-// The counter owns shifts and manual accounts only. Products and sales belong to the PDV.
-const response = await parent.fetch('/api/state');
-if (!response.ok) {
-  root.textContent = 'Não foi possível consultar o depósito.';
-  throw Error('Depósito indisponível');
-}
-const db = await response.json();
-const unit = db.franchises[0].id;
-const local = r => r.tenantId === unit;
-const active = r => local(r) && r.ativo !== false;
-const cents = n => Math.round(Number(n) * 100);
-state.records = [
-  ...db.pdvProdutos.filter(active).map(p=>({id:p.id,group:'Produtos',name:p.nome,code:p.codigo,price:cents(p.preco),
-    qty:(p.lotes||[]).reduce((total,l)=>total+Number(l.qtd),0)})),
-  ...db.pdvClientes.filter(active).map(c=>({...c,group:'Clientes',name:c.nome}))
-];
-state.sales = (db.pdvVendas||[]).filter(local).map(v=>({...v,date:v.data,client:v.clienteId,
-  total:cents(v.total),returned:v.cancelada,payment:v.forma}));
-state.orders = (db.pdvPedidos||[]).filter(local).map(o=>({...o,client:o.clienteId}));
-function cashTotal(){
-  return state.sales.filter(s=>!s.returned).reduce((sum,s)=>{
-    const payments = s.pagamentos?.length ? s.pagamentos : [{forma:s.forma,valor:s.total/100}];
-    return sum + payments.filter(p=>p.forma==='Dinheiro').reduce((a,p)=>a+cents(p.valor),0)
-      + (s.fiadoRecebimentos||[]).filter(p=>p.metodo==='Dinheiro').reduce((a,p)=>a+cents(p.valor),0);
-  },0);
-}
+try{state=JSON.parse(localStorage.getItem(key))??initial()}catch{root.textContent='Os dados locais não puderam ser lidos.';throw Error('Dados inválidos')}
 const goods=()=>state.records.filter(r=>['Produtos','Serviços'].includes(r.group)), product=id=>goods().find(p=>p.id===id);
 const options=values=>values.map(v=>'<option>'+esc(v)+'</option>').join('');
 const field=(name,label,type='text',attrs='required')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" '+attrs+'></label>';
@@ -49,22 +24,7 @@ const row=(label,controls='')=>'<div class="row"><span>'+label+'</span><span>'+c
 const form=(id,body,label)=>'<form data-form="'+id+'">'+body+'<button class="primary">'+label+'</button></form>';
 const qtyField=()=>field('qty','Quantidade','number','required min=".001" step=".001" value="1"');
 const shift=()=>state.shifts.find(x=>!x.closed);
-function put(){
-  const {shifts,moves,accounts}=state;
-  localStorage.setItem(key,JSON.stringify({shifts,moves,accounts}));
-}
-function reconcile(){
-  const current=shift();
-  if(!current)return;
-  const total=cashTotal(), amount=total-current.baseline;
-  if(amount){
-    current.balance+=amount;
-    current.baseline=total;
-    state.moves.push({reason:'Vendas e estornos em dinheiro · '+day(),amount});
-    put();
-  }
-}
-reconcile();
+function put(){localStorage.setItem(key,JSON.stringify(state))}
 function add(id,q){const p=product(id);if(!p||!(q>0))throw Error('Escolha um item e uma quantidade positiva.');const item=state.cart.find(x=>x.id===id);if(item)item.qty+=q;else state.cart.push({id,qty:q})}
 function items(){return state.cart.map(x=>({...x,name:product(x.id).name,code:product(x.id).code,price:product(x.id).price}))}
 const subtotal=list=>list.reduce((sum,i)=>sum+Math.round(i.qty*i.price),0);
@@ -111,7 +71,7 @@ if(page==='Estoque'){
   if(low.length)body='<h3>Reposição necessária</h3>'+low.map(p=>row(esc(p.name),'Saldo '+p.qty+' · mínimo '+Number(p.minimum||0))).join('')+body;
 }
 if(page==='Caixa')body=(shift()?form('cash',select('kind','Movimento',options(['Suprimento','Sangria']))+field('amount','Valor','number','required min=".01" step=".01"')+field('reason','Descrição'),'Registrar')+action('close','Fechar caixa'):form('open',field('amount','Fundo inicial','number','required min="0" step=".01" value="0"'),'Abrir caixa'))+state.shifts.slice().reverse().map(s=>row(esc(s.date)+' · '+(s.closed?'Fechado':'Aberto'),money(s.balance))).join('')+state.moves.slice().reverse().map(m=>row(esc(m.reason),money(m.amount))).join('');
-if(page==='Financeiro')body='<p>Contas manuais do balcão. Para vendas a prazo, consulte Fiados.</p>'+form('account',select('kind','Tipo',options(['A receber','A pagar']))+field('name','Descrição')+field('amount','Valor','number','required min=".01" step=".01"')+field('due','Vencimento','date'),'Lançar')+state.accounts.map(a=>row(esc([a.kind,a.name,a.due].join(' · '))+' · '+money(a.amount),a.paid?'Baixado':action('pay','Dar baixa',a.id))).join('');
+if(page==='Financeiro')body=form('account',select('kind','Tipo',options(['A receber','A pagar']))+field('name','Descrição')+field('amount','Valor','number','required min=".01" step=".01"')+field('due','Vencimento','date'),'Lançar')+state.accounts.map(a=>row(esc([a.kind,a.name,a.due].join(' · '))+' · '+money(a.amount),a.paid?'Baixado':action('pay','Dar baixa',a.id))).join('');
 if(page==='Fiscal')body='<p>Simulação local · sem valor fiscal. A fila de contingência é revisada a cada minuto com a demonstração aberta.</p><a href="cupom.webp" target="_blank">Ver modelo de cupom fornecido</a>'+state.sales.slice().reverse().map(s=>row(esc(s.date+' · '+s.status)+' · '+money(s.total),(s.status===scenarios[1]?'':action('receipt','Reimprimir',s.id))+(!s.returned&&s.status===scenarios[1]?action('retry','Simular correção',s.id):''))).join('');
 if(page==='Relatórios'){const valid=state.sales.filter(s=>!s.returned);const total=valid.reduce((sum,s)=>sum+s.total,0);body='<h3>'+valid.length+' vendas · '+money(total)+'</h3>'+payments.map(p=>row(esc(p),money(valid.filter(s=>s.payment===p).reduce((sum,s)=>sum+s.total,0)))).join('')+action('export','Exportar vendas CSV')}
 if(page==='Relatórios'){
@@ -122,7 +82,7 @@ if(page==='Relatórios'){
   }
   body+='<h3>Produtos e serviços mais vendidos</h3>'+[...sold.values()].sort((a,b)=>b.qty-a.qty).map(i=>row(esc(i.name),i.qty.toLocaleString('pt-BR'))).join('');
 }
-if(page==='Catálogo')body=goods().map(p=>row(esc(p.name)+' · '+money(p.price),(p.qty>0?action('buy','Adicionar à venda',p.id):'Esgotado'))).join('');
+if(page==='Catálogo')body=goods().map(p=>row(esc(p.name)+' · '+money(p.price),action('buy','Adicionar ao pedido',p.id))).join('');
 if(page==='Devoluções')body=state.sales.map(s=>row(esc(s.date+' · '+s.id)+' · '+money(s.total),s.returned?'Devolvida':action('refund','Devolver venda',s.id))).join('')||'Nenhuma venda.';
 if(page==='Etiquetas')body=goods().map(p=>row(esc(p.name),action('label','Imprimir etiqueta',p.id))).join('');
 if(page==='Privacidade')body=state.records.filter(r=>r.group==='Clientes').map(r=>row(esc(r.name),action('portable','Exportar dados',r.id)+action('anon','Anonimizar',r.id))).join('')||'Nenhum cliente cadastrado.';
@@ -145,7 +105,7 @@ case 'scan':{const p=goods().find(p=>p.code===d.code.trim());if(!p)throw Error('
 case 'record':if(!d.name.trim())throw Error('Informe o nome.');if(group==='Produtos'){d.code=(d.code||'').trim()||gerarCodigo(state.records.map(r=>r.code));d.cost=d.cost?Math.round(Number(d.cost)*100):undefined}if(state.records.some(r=>r.group===group&&(r.name.toLowerCase()===d.name.trim().toLowerCase()||(d.code&&d.code===r.code))))throw Error('Cadastro duplicado.');state.records.push({...d,id:uid(),name:d.name.trim(),group,price:d.price==null?null:Math.round(Number(d.price)*100),qty:Number(d.qty||0)});if(group==='Produtos'&&Number(d.qty)>0)state.stock.push({date:day(),productId:state.records.at(-1).id,name:d.name.trim(),delta:Number(d.qty),balance:Number(d.qty),reason:'Saldo inicial · '+user});break;
 case 'checkout':if(d.payment==='Crédito' && Number(d.rate)!==Number(state.creditRates?.[d.installments]||0))throw Error('Salve a taxa antes de continuar.');checkout(d,e.submitter?.value==='hold');break;
 case 'stock':{const p=d.code?.trim()?goods().find(x=>x.code===d.code.trim()):product(d.product);if(d.code?.trim()&&!p)throw Error('Código não cadastrado. Cadastre o produto em Cadastros.');if(!p)throw Error('Selecione um produto.');const qty=Number(d.qty),delta=d.kind==='Inventário'?qty-p.qty:d.kind==='Entrada'?qty:-qty;if(p.qty+delta<0)throw Error('Saldo insuficiente.');if(d.kind!=='Inventário'&&qty<=0)throw Error('Informe uma quantidade maior que zero.');p.qty=Math.round((p.qty+delta)*1000)/1000;state.stock.push({date:day(),productId:p.id,name:p.name,delta,balance:p.qty,reason:d.kind+' · '+d.reason+' · '+user});break}
-case 'open':if(shift())throw Error('Já existe caixa aberto.');state.shifts.push({id:uid(),date:day(),baseline:cashTotal(),balance:Math.round(Number(d.amount)*100)});break;
+case 'open':if(shift())throw Error('Já existe caixa aberto.');state.shifts.push({id:uid(),date:day(),balance:Math.round(Number(d.amount)*100)});break;
 case 'cash':{const amount=Math.round(Number(d.amount)*100)*(d.kind==='Sangria'?-1:1);if(!shift()||shift().balance+amount<0)throw Error('Saldo insuficiente.');shift().balance+=amount;state.moves.push({reason:d.kind+' · '+d.reason,amount});break}
 case 'account':state.accounts.push({...d,id:uid(),amount:Math.round(Number(d.amount)*100)});break}});
 if(saved && ['stock','record'].includes(f.dataset.form))document.querySelector('#msg').textContent=f.dataset.form==='stock'?'Movimento registrado. Saldo atualizado.':'Cadastro salvo.';
@@ -169,18 +129,8 @@ if(a==='rate'){
   return;
 }
 if(a==='gencode'){b.form.elements.code.value=gerarCodigo(state.records.map(r=>r.code));return}
-if(a==='buy'){
-  sessionStorage.setItem('dep_catalog_item',id);
-  parent.postMessage({type:'ventura-page',page:'Vender'},location.origin);
-  return;
-}
-if(a==='anon'){
-  if(confirm('Remover os dados pessoais deste cadastro? O histórico de vendas será mantido.'))
-    parent.postMessage({type:'deposit-anonymize',id},location.origin);
-  return;
-}
 transact(()=>{switch(a){
-
+case 'buy':add(id,1);page='Vender';break;
 case 'nota-cancel':state.nota=null;break;
 case 'nota-ok':{const n=state.nota,itens=n.itens.filter(i=>i.ok);if(!itens.length)throw Error('Marque pelo menos um item.');for(const i of itens){let p=i.produto&&product(i.produto);if(!p){const code=i.codigo&&!state.records.some(r=>r.code===i.codigo)?i.codigo:gerarCodigo(state.records.map(r=>r.code));p={id:uid(),group:'Produtos',name:i.descricao,code,price:Math.round(i.custo*1.3),cost:i.custo,unit:(i.unidade||'un').toLowerCase(),qty:0,minimum:0,supplier:n.fornecedor,supplierCodes:[]};state.records.push(p)}if(i.codFornecedor&&!(p.supplierCodes||[]).includes(i.codFornecedor))p.supplierCodes=[...(p.supplierCodes||[]),i.codFornecedor];p.cost=i.custo;p.qty=Math.round((Number(p.qty)+i.quantidade)*1000)/1000;state.stock.push({date:day(),productId:p.id,name:p.name,delta:i.quantidade,balance:p.qty,doc:n.doc,reason:'Nota '+n.numero+' · '+n.fornecedor+' · '+user})}state.nota=null;break}
 case 'remove':state.cart=state.cart.filter(x=>x.id!==id);break;
@@ -191,6 +141,7 @@ case 'advance':{const o=state.orders.find(x=>x.id===id);o.status=o.status==='Em 
 case 'retry':state.sales.find(x=>x.id===id).status=scenarios[0];break;
 case 'refund':{const s=state.sales.find(s=>s.id===id);if(s.returned)break;if(s.payment==='Dinheiro'&&(!shift()||shift().balance<s.total))throw Error('Abra o caixa com saldo para o estorno.');if(s.payment==='Fiado'&&state.accounts.some(a=>a.sale===id&&a.paid))throw Error('A parcela já foi recebida.');for(const i of s.items){const p=product(i.id);if(p?.group==='Produtos'){p.qty+=i.qty;state.stock.push({date:day(),name:p.name,delta:i.qty,reason:'Devolução '+id})}}if(s.payment==='Dinheiro'){shift().balance-=s.total;state.moves.push({reason:'Devolução '+id,amount:-s.total})}state.accounts=state.accounts.filter(a=>a.sale!==id);s.returned=true;break}
 case 'label':{const p=product(id);dialog.querySelector('article').innerHTML='<h3>'+esc(p.name)+'</h3><p>'+esc(p.code)+'</p><p>'+money(p.price)+'</p>';dialog.showModal();break}
+case 'anon':{if(!confirm('Anonimizar os dados deste cliente na demonstração?'))break;const r=state.records.find(r=>r.id===id);r.name='Cliente anonimizado';r.phone='';r.email='';r.detail='';for(const a of state.accounts)if(a.client===id)a.name=r.name;break}
 case 'portable':{const r=state.records.find(r=>r.id===id);const data={cliente:r,vendas:state.sales.filter(s=>s.client===id),pedidos:state.orders.filter(o=>o.client===id)};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='cliente.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}
 case 'receipt':{const s=state.sales.find(x=>x.id===id);showReceipt(s);break}
 case 'export':{const csv=['Data;Venda;Pagamento;Total',...state.sales.map(s=>[s.date,s.id,s.payment,(s.total/100).toFixed(2).replace('.',',')].join(';'))].join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));const link=document.createElement('a');link.href=url;link.download='vendas-demo.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}}})};

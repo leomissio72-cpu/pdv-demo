@@ -6,9 +6,9 @@
  */
 (() => {
   const proto = !!document.querySelector('.brand') && !document.querySelector('#root');
-  const CHAVE = proto ? 'ventura.prototype.appearance.v1' : 'deposito.marca.v1';
-  const ANTIGA = 'deposito.appearance.v1';
-  const padrao = { fundo: '#f4f3f0', letras: '#211f20', destaque: '#a51c39' };
+  const CHAVE = proto ? 'ventura.prototype.appearance.v1' : 'ventura.marca.v2';
+  const ANTIGA = 'ventura.appearance.v1';
+  const padrao = { fundo: '#f4f3f0', letras: '#211f20', destaque: '#4b5563' };
   const fontes = ['Inter', 'Arial', 'Verdana', 'Georgia', 'Tahoma', 'Trebuchet MS'];
   const tamanhos = [14, 15, 16, 17, 18, 20];
   const cor = (v) => typeof v === 'string' && /^#[\da-f]{6}$/i.test(v);
@@ -66,7 +66,7 @@
   const nomeAtual = () => (atual.nome || '').trim();
   new MutationObserver(() => { const n = nomeAtual(); if (n) document.querySelectorAll('[data-nome-sistema]').forEach((el) => { if (!el.dataset.nomePadrao) el.dataset.nomePadrao = el.textContent; if (el.textContent !== n) el.textContent = n; }); }).observe(document.documentElement, { childList: true, subtree: true });
 
-  // Marca oficial do servidor (vale neste navegador). Tenta de novo se o app ainda não ligou o modo demonstração.
+  // Marca oficial do servidor (vale para todos os aparelhos). Tenta de novo se o app ainda não ligou o modo demonstração.
   const base = (document.querySelector('script[src*="ventura-appearance"]')?.getAttribute('src') || '').replace(/ventura-appearance\.js.*$/, '').replace(/\/$/, '');
   async function buscarDoServidor(tentativa = 0) {
     try {
@@ -86,7 +86,7 @@
     const dlg = document.createElement('dialog'); janela = dlg; dlg.setAttribute('aria-label', 'Aparência e nome do sistema');
     const form = document.createElement('form'); dlg.append(form);
     dlg.style.cssText = 'margin:auto;width:min(480px,94vw);max-height:90dvh;overflow:auto;padding:20px;border:1px solid #bbb;border-radius:14px;background:white;color:#242024;z-index:100';
-    form.innerHTML = '<h2 style="font-size:18px;font-weight:800;margin:0 0 4px">Aparência e nome do sistema</h2><p style="font-size:13px;color:#555;margin:0">Nesta demonstração, as preferências ficam neste navegador, inclusive a tela de login.</p>';
+    form.innerHTML = '<h2 style="font-size:18px;font-weight:800;margin:0 0 4px">Aparência e nome do sistema</h2><p style="font-size:13px;color:#555;margin:0">Vale para todos os computadores e celulares da sua conta, inclusive a tela de login.</p>';
     const draft = { ...atual }; delete draft._migrar; let pendentes = 0;
     const previa = document.createElement('div'); previa.style.cssText = 'padding:16px;margin-block:12px;border:1px solid #ccc;border-radius:8px;';
     const logo = document.createElement('img'); logo.alt = 'Logo'; logo.style.cssText = 'height:42px;max-width:110px;object-fit:contain;background:white;vertical-align:middle;margin-right:8px';
@@ -137,13 +137,13 @@
     let salvando = false;
     function salvar(p) {
       if (pendentes) { status.textContent = 'Aguarde a imagem terminar de carregar.'; return; }
-      if (salvando) return; salvando = true; status.style.color = '#334155'; status.textContent = 'Salvando neste navegador…';
+      if (salvando) return; salvando = true; status.style.color = '#334155'; status.textContent = 'Salvando para todos os aparelhos…';
       const limpo = Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== '' && v !== undefined && k !== '_migrar'));
       document.dispatchEvent(new CustomEvent('ventura-aparencia-salvar', { detail: { dados: limpo, ok: (salvo) => { salvando = false; guardar(salvo || limpo); dlg.close(); }, erro: (msg) => { salvando = false; status.style.color = '#b91c1c'; status.textContent = msg || 'Não foi possível salvar.'; } } }));
       // Sem o app (página de demonstração antiga ou protótipo): fica só neste aparelho.
       setTimeout(() => { if (salvando && proto) { salvando = false; guardar(limpo); dlg.close(); } }, 400);
     }
-    botao('Salvar', () => salvar(draft), true); botao('Cancelar', () => dlg.close()); botao('Restaurar padrão', () => { if (confirm('Voltar ao nome, cores e imagens padrão neste navegador?')) salvar({}); });
+    botao('Salvar', () => salvar(draft), true); botao('Cancelar', () => dlg.close()); botao('Restaurar padrão', () => { if (confirm('Voltar ao nome, cores e imagens padrão para todos os aparelhos?')) salvar({}); });
     form.append(status, rodape); form.onsubmit = (e) => e.preventDefault(); pintar(); document.body.append(dlg); dlg.onclose = () => dlg.remove(); dlg.showModal();
   }
   document.addEventListener('ventura-aparencia', abrir);
