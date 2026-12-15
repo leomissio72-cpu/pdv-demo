@@ -1,0 +1,99 @@
+/* Estilos restritos à entrada e às telas operacionais. */
+@media screen {
+.bv-welcome {
+  position:fixed;inset:0;z-index:100000;display:grid;grid-template-columns:1.35fr 1fr;
+  overflow:auto;color:#262028;background:#fff;font-family:"Plus Jakarta Sans",system-ui,sans-serif
+}
+.bv-welcome>.bg-cover {
+  background:linear-gradient(125deg,#26181b0d,#301d25a6),url(./loja/fachada.webp) 52% center/cover;
+}
+.bv-welcome section {width:min(82%,390px);margin:auto;padding:32px 0}
+.bv-welcome img{height:94px;width:auto;margin-bottom:32px}
+.bv-welcome small{color:#991b33;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.11em}
+.bv-welcome h1{font-size:clamp(35px,3.75vw,54px);line-height:1.06;font-weight:800;letter-spacing:-.05em;margin:14px 0 20px;text-wrap:balance}
+.bv-welcome p,.bv-welcome footer{font-size:16px;color:#605960;line-height:1.6}
+.bv-welcome #btn-submit-login{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--cor-destaque,#a51c39)!important;
+  border:0!important;color:white!important;border-radius:12px;font-weight:750;font-size:15px;min-height:54px;padding:0 18px;cursor:pointer;margin:28px 0 14px}
+.bv-welcome button span{font-size:22px}
+.bv-welcome footer{font-size:13px}
+.bv-welcome [role=alert]{color:#9c1833}
+.bv-welcome button:hover{filter:brightness(.92)}
+.bv-work{--bv-accent:var(--cor-destaque,#9f1d35);--pdv-cor:var(--bv-accent);padding:4px 0 28px;position:relative}
+.app-shell .bv-work > #pdv-fornecedores ~ div.flex.items-end:has(>div>h2){
+  background:linear-gradient(95deg,#211c20 0%,#241c20f0 39%,#25191940 88%),url(./loja/bancada.webp) center 53%/cover;
+  margin:0 0 12px;padding:12px 18px;border-radius:13px;min-height:76px;align-items:center}
+.app-shell .bv-work #pdv-fornecedores ~ .flex.items-end>div>h2:has(+p){
+  position:static;clip-path:none;width:auto;height:auto;margin:0;overflow:visible;white-space:normal;
+  font-size:20px;line-height:1.3;letter-spacing:-.03em;font-weight:800;color:white!important}
+.app-shell .bv-work #pdv-fornecedores ~ .flex.items-end>div>h2+p{
+  color:#fff!important;font-size:12px;line-height:1.5;font-weight:550;margin-top:4px;text-shadow:0 1px 4px #191319}
+.bv-work[data-aba=venda]>button:first-child{
+  position:absolute;top:22px;right:14px;z-index:2;background:white!important;color:#31252a!important;
+  border:1px solid #efebed!important;border-radius:9px;min-height:38px;font-size:13px;padding:8px 14px}
+.bv-work[data-aba=venda] #pdv-fornecedores ~ .flex.items-end>div:first-child{max-width:calc(100% - 145px)}
+.bv-work[data-aba=fiados] #pdv-fornecedores ~ .flex.items-end:has(>div>h2){display:none}
+.bv-work :is(button,select,summary):not(:disabled){cursor:pointer}
+.bv-work button:not(:disabled):hover{filter:brightness(.96)}
+.bv-work :is(input,select,button,textarea):focus-visible,.bv-welcome button:focus-visible{outline:3px solid #ae3155!important;outline-offset:2px}
+.app-shell .bv-work .pdv-caixa{margin-block-start:0;gap:14px}
+.app-shell .bv-work .pdv-card{position:relative;border-radius:12px;box-shadow:0 2px 7px #29141a06;transition:border-color .15s}
+.app-shell .bv-work .pdv-card:hover:not(:disabled){border-color:var(--bv-accent)}
+.app-shell .bv-work .pdv-card:after{text-align:center;font-size:13px;margin-top:auto;padding:.4rem}
+.app-shell .bv-work .pdv-card:disabled{cursor:not-allowed;opacity:.76}
+.app-shell .bv-work .pdv-card:disabled:after{content:"Esgotado";background:#615960}
+.app-shell .bv-work #pdv-carrinho>div:first-child{padding:7px 12px;border-radius:9px}
+.app-shell .bv-work #pdv-carrinho .space-y-2>:not(:first-child){margin-top:.22rem}
+.app-shell .bv-work #pdv-carrinho .py-10{padding-block:10px}
+.app-shell .bv-work .pdv-chip{min-height:32px;font-size:12px;display:inline-flex;align-items:center}
+.app-shell:not(.theme-dark) .bv-work :is(table thead,th){background:#f3eff0;color:#4d4047}
+.app-shell:not(.theme-dark) .bv-work tbody tr:hover{background:#faf5f6}
+.bv-work :is(input:not([type=checkbox],[type=radio]),select){border-radius:8px}
+.bv-work .ventura-fiados{background:transparent;padding:0}
+.bv-work .ventura-fiados h2{font-size:22px;letter-spacing:-.035em}
+.bv-work .ventura-fiados>button{border:1px solid #cfc5c8;padding:9px 14px;border-radius:9px;font-size:14px;font-weight:700}
+.bv-work .ventura-fiados>button:first-of-type{background:var(--bv-accent);color:white}
+body:has(.bv-work) [aria-label="Abrir o assistente de IA"]{bottom:32px;right:12px}
+body:has(.bv-work) [aria-label="Abrir o assistente de IA"] span{display:none}
+body:has(.bv-work) [aria-label="Abrir o assistente de IA"]{padding:9px}
+}
+@media screen and (min-width:950px){
+ .app-shell .bv-work .pdv-caixa .grid:has(>.pdv-card){grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem}
+ .app-shell .bv-work .pdv-caixa .pdv-card .aspect-square{height:clamp(88px,13vh,150px)}
+ .app-shell .bv-work #pdv-carrinho{max-height:calc(100dvh - 128px);top:10px}
+ .app-shell .bv-work #pdv-carrinho>div.flex-1.overflow-y-auto{min-height:42px;max-height:10vh}
+ .app-shell .bv-work #pdv-carrinho .pdv-forma{min-height:32px}
+}
+@media screen and (max-width:760px){
+ .bv-welcome{grid-template-columns:1fr;grid-template-rows:minmax(120px,25dvh) auto}
+ .bv-welcome img{height:64px;margin-bottom:20px}
+ .bv-welcome section{width:min(88%,410px);padding:24px 0}
+ .app-shell .bv-work > #pdv-fornecedores ~ div.flex.items-end:has(>div>h2){padding:12px;background-image:linear-gradient(90deg,#20181afa,#20181aa6),url(./loja/bancada.webp)}
+ .bv-work[data-aba=venda]>button:first-child{top:12px;right:9px;padding:6px 10px;min-height:34px;font-size:12px}
+ .bv-work[data-aba=venda] #pdv-fornecedores ~ .flex.items-end>div:first-child{max-width:100%}
+ .app-shell .bv-work #pdv-fornecedores ~ .flex.items-end>div>h2+p{margin-top:10px;font-size:11px}
+ .app-shell .bv-work .pdv-caixa .grid:has(>.pdv-card){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .app-shell .bv-work .pdv-caixa .pdv-card .aspect-square{height:clamp(80px,25vw,126px)}
+ .app-shell .bv-work .pdv-caixa [aria-label=Categorias]{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+ .bv-work .pdv-chip{white-space:nowrap;flex-shrink:0}
+}
+
+@media screen {
+ body:has(.bv-work) .bv-demo-strip{font-size:0!important;padding:0!important;background:#30252b!important;color:#fff!important}
+ body:has(.bv-work) .bv-demo-strip::after{content:"Demonstração · dados locais";font:600 11px/18px system-ui}
+ .bv-work .pdv-caixa>button.pdv-btn.fixed{bottom:calc(26px + env(safe-area-inset-bottom))}
+ body:has(.bv-work) [aria-label="Abrir o assistente de IA"]{position:absolute;top:29px;right:32px;bottom:auto!important;width:38px;height:38px;min-height:0;background:#ffffffeb;color:#30262b}
+ body:has(.bv-work[data-aba=venda]) [aria-label="Abrir o assistente de IA"]{right:174px}
+ .app-shell .bv-work[data-aba=venda] #pdv-fornecedores ~ .flex.items-end>div:first-child{max-width:calc(100% - 196px)}
+ .bv-work .pdv-caixa #pdv-carrinho {padding-bottom:1rem}
+ .app-shell:not(.theme-dark) .bv-work :is(input,select,textarea):not(:focus):not([readonly]){border-color:#cfc7ca}
+ .app-shell:not(.theme-dark) .bv-work .divide-y>div{border-color:#e6e0e2}
+}
+@media screen and (max-width:1023px){
+ body:has(.bv-work) [aria-label="Abrir o assistente de IA"],body:has(.bv-work[data-aba=venda]) [aria-label="Abrir o assistente de IA"]{top:5px;right:14px}
+ .app-shell .bv-work[data-aba=venda] #pdv-fornecedores ~ .flex.items-end>div:first-child{max-width:100%}
+}
+@media screen and (min-width:950px) and (max-height:820px){
+ .app-shell .bv-work #pdv-carrinho>div.flex-1.overflow-y-auto{max-height:8vh}
+ .app-shell .bv-work .pdv-caixa #pdv-carrinho>div:first-child{padding-block:4px}
+ .app-shell .bv-work .pdv-caixa #pdv-carrinho .space-y-2>:not(:first-child){margin-top:.13rem}
+}
