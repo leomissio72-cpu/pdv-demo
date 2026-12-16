@@ -86,7 +86,7 @@ export function useDeposito(React, base, hoje) {
     const baixos=repor.filter(x=>x.sit==="baixo").length;
     const subtitulo = (title,source) => h("div",{className:"bv-sub"},h("h3",null,title),h("small",null,source));
     return h("div",{className:"bv-overview"},
-      h("header",null,h("div",null,h("small",null,"BOA VENTURA  /  INÍCIO"),h("h2",null,"Visão geral do depósito")),
+      h("header",null,
         base.onNavigate && h("button",{type:"button",onClick:go("pdv")},"＋ Nova venda")),
       h("section",{className:"bv-filter","aria-label":"Filtros do painel"},
         select("periodo","Período",periodos),
