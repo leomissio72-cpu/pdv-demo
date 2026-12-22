@@ -41,7 +41,7 @@ export function calcularDeposito(base, filtro, hoje) {
   const catalogo = base.produtos.filter(p=>p.ativo!==false && (!f.categoria || (p.categoria || "Sem categoria")===f.categoria));
   const abertos = base.pedidos.filter(p=>!["entregue","cancelado"].includes(p.status));
   const dias = 1+Math.round((data(ate).getTime()-data(de).getTime()) / 86400000);
-  return {de,ate,dias,historico,lancs,vendas,entradas,despesas,catalogo,total,lucro,
+  return {candidatas,de,ate,dias,historico,lancs,vendas,entradas,despesas,catalogo,total,lucro,
     descontos:soma(vendas,"desconto"), taxas:soma(vendas,"taxa"), canceladas:candidatas.length-vendas.length,
     distintos:new Set(itens.map(i=>i.produtoId||i.codigo||i.nome)).size,
     clientes:new Set(vendas.map(v=>v.clienteId).filter(Boolean)).size,
@@ -55,6 +55,22 @@ export function useDeposito(React, base, hoje) {
     [base.vendas,base.lancamentos,base.produtos,base.pedidos,f,dia(hoje)]);
   const [termoReposicao,setTermoReposicao] = React.useState("");
   const [nivelReposicao,setNivelReposicao] = React.useState("");
+  const [prazo,setPrazo] = React.useState(7);
+  const [relatorio,setRelatorio] = React.useState("");
+  const dialogo = React.useRef(null);
+  const demanda = React.useMemo(() => {
+    const inicio = intervalo({periodo:"30"},hoje)[0], fim = dia(hoje), totais = new Map();
+    for (const venda of base.vendas) {
+      const dataVenda = venda.data?.slice(0,10);
+      if (venda.cancelada || !dataVenda || dataVenda < inicio || dataVenda > fim) continue;
+      for (const item of venda.itens || []) totais.set(item.produtoId,(totais.get(item.produtoId)||0)+Number(item.qtd||0));
+    }
+    return totais;
+  },[base.vendas,dia(hoje)]);
+  function sugerir(p,saldo) {
+    const emCompra=(p.comprasDeposito||[]).reduce((s,x)=>s+Math.max(0,x.qtd-x.recebido),0);
+    return Math.max(0,Math.ceil((p.estoqueMinimo||0)+(demanda.get(p.id)||0)*prazo/30-saldo-emCompra));
+  }
   const formas = new Map();
   const add = nome => {if(normal(nome)) formas.set(normal(nome),String(nome).trim());};
   base.lancamentos.forEach(l=>add(l.pay));
@@ -80,14 +96,25 @@ export function useDeposito(React, base, hoje) {
     }}));
   }
   const go = route=>()=>base.onNavigate?.(route);
-  const metric = (title,value,note,route,tone="")=>h("button",{type:"button",key:title,onClick:go(route),className:tone,disabled:!base.onNavigate},
+  const metric = (title,value,note,route,tone="")=>h("button",{type:"button",key:title,onClick:["pdv_vendas","lancamentos"].includes(route)?()=>{setRelatorio(title);dialogo.current.showModal()}:go(route),className:tone,disabled:!base.onNavigate},
     h("span",null,title),h("strong",null,value),h("small",null,note));
   function topo(r,repor) {
     const count=res.vendas.length,zero=res.lucro===null;
     const esgotados=repor.filter(x=>x.sit==="sem").length;
     const baixos=repor.filter(x=>x.sit==="baixo").length;
+    const financeiro = ["Entradas","Despesas","Resultado"].includes(relatorio);
+    const registros = financeiro ? res.lancs.filter(l=>relatorio==="Resultado"||l.type===(relatorio==="Entradas"?"entrada":"despesa")) : relatorio==="Vendas canceladas"?res.candidatas.filter(v=>v.cancelada):res.vendas;
     const subtitulo = (title,source) => h("div",{className:"bv-sub"},h("h3",null,title),h("small",null,source));
     return h("div",{className:"bv-overview"},
+      h("dialog",{ref:dialogo,className:"m-auto rounded-xl border p-5 shadow-xl max-w-full","aria-label":"Relatório filtrado"},
+        h("form",{method:"dialog"},h("button",{className:"float-right rounded border px-2"},"Fechar")),
+        h("h3",{className:"font-bold pr-16"},relatorio),
+        h("p",null,exibir(res.de)+" a "+exibir(res.ate)+" · "+(f.forma||"Todos os pagamentos")+(financeiro?"":" · "+(vendedores.get(f.vendedor)||"Todos os vendedores"))),
+        h("div",{style:{maxHeight:"52vh",overflow:"auto"}},...registros.map((v,i)=>h("article",{key:v.id||i,className:"border-t py-2"},
+          financeiro ? exibir(v.date.slice(0,10))+" · "+(v.desc||v.category||v.type)+" · "+(v.pay||"")+" · "+moeda(ct(v.value))
+          : h("div",null,h("strong",null,exibir(v.data.slice(0,10))+" · "+moeda(ct(v.total))),h("p",null,"Venda "+v.id+" · "+pagamento(v).map(p=>p.forma).join(" + ")),
+            h("small",null,(v.itens||[]).map(item=>item.qtd+" × "+item.nome).join(", ")))))),
+        !registros.length&&h("p",null,"Nenhum registro no filtro.")),
       h("header",null,
         base.onNavigate && h("button",{type:"button",onClick:go("pdv")},"＋ Nova venda")),
       h("section",{className:"bv-filter","aria-label":"Filtros do painel"},
@@ -133,8 +160,8 @@ export function useDeposito(React, base, hoje) {
         const seguro = String(valor ?? "").replace(/^([\s]*[=+@-])/, "'$1");
         return '"' + seguro.replaceAll('"', '""') + '"';
       };
-      const tabela = [["Produto","Categoria","Situação","Saldo disponível","Estoque mínimo","Unidade"],
-        ...linhas.map(({p,sit,qtd}) => [p.nome,p.categoria,status[sit],qtd.toLocaleString("pt-BR"),p.estoqueMinimo,p.unidade])];
+      const tabela = [["Produto","Categoria","Situação","Saldo disponível","Estoque mínimo","Unidade","Compra sugerida","Prazo em dias"],
+        ...linhas.map(({p,sit,qtd}) => [p.nome,p.categoria,status[sit],qtd.toLocaleString("pt-BR"),p.estoqueMinimo,p.unidade,sugerir(p,qtd),prazo])];
       const arquivo = new Blob(["\uFEFF", tabela.map(linha => linha.map(celula).join(";")).join("\r\n")], {type:"text/csv;charset=utf-8"});
       const url = URL.createObjectURL(arquivo);
       const link = document.createElement("a");
@@ -144,6 +171,8 @@ export function useDeposito(React, base, hoje) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
     return h("div", {className:"bv-compras"},
+      h("label",null,"Prazo do fornecedor em dias ",h("input",{type:"number",min:0,max:365,value:prazo,onChange:e=>setPrazo(Math.min(365,Math.max(0,Math.floor(Number(e.target.value)||0))))})),
+      h("small",{className:"block"},"Sugestão baseada nas vendas dos últimos 30 dias, no mínimo de estoque e nas compras pendentes."),
       h("div", {className:"bv-compras-filtros"},
         h("input", {type:"search","aria-label":"Buscar produto para reposição",placeholder:"Buscar produto",value:termoReposicao,onChange:e=>setTermoReposicao(e.target.value)}),
         h("select", {"aria-label":"Situação do estoque",value:nivelReposicao,onChange:e=>setNivelReposicao(e.target.value)},
@@ -152,7 +181,7 @@ export function useDeposito(React, base, hoje) {
       h("div", {className:"bv-compras-acoes"}, h("small",{"aria-live":"polite"},linhas.length+" de "+itens.length+" produtos"),
         h("button",{type:"button",disabled:!linhas.length,onClick:baixarLista},"Baixar lista CSV")),
       linhas.length ? h("ul",{"aria-label":"Repor estoque"},...linhas.map(({p,qtd,sit})=>
-        h("li",{key:p.id},h("div",null,h("strong",null,p.nome),h("small",null,"Disponível: "+qtd+" "+(p.unidade||"")+" · Mínimo: "+(p.estoqueMinimo??0))),
+        h("li",{key:p.id},h("div",null,h("strong",null,p.nome),h("small",null,"Disponível: "+qtd+" "+(p.unidade||"")+" · Mínimo: "+(p.estoqueMinimo??0)),h("small",null,"Comprar: "+sugerir(p,qtd)+" "+(p.unidade||""))),
           h("span",{"data-nivel":sit},status[sit])))) : h("p",null,"Nenhum produto corresponde à busca."));
   }
   return {...res,topo,listaReposicao};
