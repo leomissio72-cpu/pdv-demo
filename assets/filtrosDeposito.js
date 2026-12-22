@@ -53,6 +53,8 @@ export function useDeposito(React, base, hoje) {
   const [f,set] = React.useState(padrao);
   const res = React.useMemo(()=>calcularDeposito(base,f,hoje),
     [base.vendas,base.lancamentos,base.produtos,base.pedidos,f,dia(hoje)]);
+  const [termoReposicao,setTermoReposicao] = React.useState("");
+  const [nivelReposicao,setNivelReposicao] = React.useState("");
   const formas = new Map();
   const add = nome => {if(normal(nome)) formas.set(normal(nome),String(nome).trim());};
   base.lancamentos.forEach(l=>add(l.pay));
@@ -118,5 +120,40 @@ export function useDeposito(React, base, hoje) {
         metric("Produtos ativos",res.catalogo.length,f.categoria||"Todas as categorias","pdv_estoque"),
         metric("Reposição",baixos+esgotados,esgotados+(esgotados===1?" esgotado · ":" esgotados · ")+baixos+" com saldo baixo","pdv_alertas",baixos+esgotados?"alerta":"")));
   }
-  return {...res,topo};
+  function listaReposicao(itens) {
+    if (!itens.length) return h("p", null, "Estoque em dia para a categoria selecionada.");
+    const status = { sem: "Esgotado", baixo: "Estoque baixo", atencao: "Perto do mínimo" };
+    const busca = normal(termoReposicao);
+    const linhas = itens.filter(({ p, sit }) =>
+      (!nivelReposicao || sit === nivelReposicao) &&
+      [p.nome, p.codigo, p.categoria].some(valor => normal(valor).includes(busca))
+    );
+    function baixarLista() {
+      const celula = valor => {
+        const seguro = String(valor ?? "").replace(/^([\s]*[=+@-])/, "'$1");
+        return '"' + seguro.replaceAll('"', '""') + '"';
+      };
+      const tabela = [["Produto","Categoria","Situação","Saldo disponível","Estoque mínimo","Unidade"],
+        ...linhas.map(({p,sit,qtd}) => [p.nome,p.categoria,status[sit],qtd.toLocaleString("pt-BR"),p.estoqueMinimo,p.unidade])];
+      const arquivo = new Blob(["\uFEFF", tabela.map(linha => linha.map(celula).join(";")).join("\r\n")], {type:"text/csv;charset=utf-8"});
+      const url = URL.createObjectURL(arquivo);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "reposicao-" + dia(hoje) + ".csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    return h("div", {className:"bv-compras"},
+      h("div", {className:"bv-compras-filtros"},
+        h("input", {type:"search","aria-label":"Buscar produto para reposição",placeholder:"Buscar produto",value:termoReposicao,onChange:e=>setTermoReposicao(e.target.value)}),
+        h("select", {"aria-label":"Situação do estoque",value:nivelReposicao,onChange:e=>setNivelReposicao(e.target.value)},
+          h("option",{value:""},"Todas as situações"),
+          ...Object.entries(status).map(([key,label])=>h("option",{key,value:key},label)))),
+      h("div", {className:"bv-compras-acoes"}, h("small",{"aria-live":"polite"},linhas.length+" de "+itens.length+" produtos"),
+        h("button",{type:"button",disabled:!linhas.length,onClick:baixarLista},"Baixar lista CSV")),
+      linhas.length ? h("ul",{"aria-label":"Repor estoque"},...linhas.map(({p,qtd,sit})=>
+        h("li",{key:p.id},h("div",null,h("strong",null,p.nome),h("small",null,"Disponível: "+qtd+" "+(p.unidade||"")+" · Mínimo: "+(p.estoqueMinimo??0))),
+          h("span",{"data-nivel":sit},status[sit])))) : h("p",null,"Nenhum produto corresponde à busca."));
+  }
+  return {...res,topo,listaReposicao};
 }

@@ -163,3 +163,9 @@ body:has(.bv-work) [aria-label="Abrir o assistente de IA"]{padding:9px}
 }
 
 .bv-overview>header{min-height:88px;justify-content:flex-end;background-position:center 54%}.bv-painel{background:radial-gradient(ellipse at top left,#bb82421c,transparent 55%),radial-gradient(ellipse at top right,#147d7014,transparent 46%);border-radius:18px}.bv-metrics button{border-top:3px solid #99623e;background-image:linear-gradient(140deg,#c6954010,transparent 75%)}.bv-metrics.trio button{border-top-color:#278076}.bv-metrics button:focus-visible{outline:3px solid #ba8439;outline-offset:2px}
+
+.bv-compras-filtros,.bv-compras-acoes,.bv-compras li{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.bv-compras-filtros>*{flex:1 1 8rem;min-width:0;border:1px solid #8887;border-radius:.5rem;padding:.5rem;background:var(--surface,Canvas);color:CanvasText}
+.bv-compras-acoes,.bv-compras li{justify-content:space-between;padding:.6rem 0}
+.bv-compras-acoes button{color:#fff;background:#78223b;font-weight:700;padding:.4rem .75rem;border-radius:.5rem}.bv-compras-acoes button:disabled{opacity:.5}
+.bv-compras ul{max-height:19rem;overflow:auto}.bv-compras li{border-top:1px solid #8884}.bv-compras li small{display:block}.bv-compras li span{font-size:.75rem;border-radius:.4rem;padding:.2rem .45rem;background:#fff1cf;color:#67440c}.bv-compras li span[data-nivel=sem]{background:#ffe6e6;color:#912738}
