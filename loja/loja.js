@@ -2,7 +2,8 @@ import {creditQuote, installmentText} from './credit.js';
 import {showReceipt} from './receipt.js';
 import {gerarCodigo,lerXmlNota,casarItem} from './nota.js';
 const root=document.querySelector('#app'), dialog=document.querySelector('#receipt');
-const key='boa-ventura-balcao-demo-v1', money=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const local = window.frameElement && new URLSearchParams(window.parent.location.search).get('modo') !== 'demo';
+const key=local ? 'boa-ventura-balcao-local-v1' : 'boa-ventura-balcao-demo-v1', money=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID(), day=()=>new Date().toLocaleDateString('sv-SE');
 const groups=['Clientes','Fornecedores','Vendedores','Produtos','Serviços','Cupons'];
@@ -11,7 +12,7 @@ const payments=['Dinheiro','Pix manual','Pix integrado (demo)','Crédito','Débi
 const scenarios=['Autorização simulada','Rejeição simulada','Contingência simulada','Falha de impressão simulada'];
 const pages=['Vender','Pedidos','Cadastros','Estoque','Caixa','Financeiro','Fiscal','Relatórios','Catálogo','Devoluções','Etiquetas','Privacidade'];
 const seeds=[['Tomada 10 A',1290],['Fita isolante',790],['Torneira de jardim',2490]];
-function initial(){return {records:seeds.map(([name,price],i)=>({id:uid(),group:'Produtos',name,price,qty:20,code:String(1001+i)})),orders:[],sales:[],moves:[],stock:[],accounts:[],shifts:[],cart:[],editing:null}}
+function initial(){return {records:local ? [] : seeds.map(([name,price],i)=>({id:uid(),group:'Produtos',name,price,qty:20,code:String(1001+i)})),orders:[],sales:[],moves:[],stock:[],accounts:[],shifts:[],cart:[],editing:null}}
 const initialPage=window.frameElement?.dataset.page;
 let page=pages.includes(initialPage)?initialPage:'Vender',group='Clientes',user=window.frameElement?.dataset.operador,state;
 try{state=JSON.parse(localStorage.getItem(key))??initial()}catch{root.textContent='Os dados locais não puderam ser lidos.';throw Error('Dados inválidos')}
@@ -147,3 +148,4 @@ case 'receipt':{const s=state.sales.find(x=>x.id===id);showReceipt(s);break}
 case 'export':{const csv=['Data;Venda;Pagamento;Total',...state.sales.map(s=>[s.date,s.id,s.payment,(s.total/100).toFixed(2).replace('.',',')].join(';'))].join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));const link=document.createElement('a');link.href=url;link.download='vendas-demo.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}}})};
 setInterval(()=>{if(state.sales.some(s=>s.status===scenarios[2]&&Date.now()-s.created>=60000))transact(()=>{for(const s of state.sales)if(s.status===scenarios[2]&&Date.now()-s.created>=60000)s.status=scenarios[0]})},60000);
 render();
+
