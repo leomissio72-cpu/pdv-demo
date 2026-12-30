@@ -6,7 +6,9 @@
  */
 (() => {
   const proto = !!document.querySelector('.brand') && !document.querySelector('#root');
-  const CHAVE = proto ? 'ventura.prototype.appearance.v1' : 'ventura.marca.v2';
+  // A demonstração publicada (?modo=demo) e a loja usam o mesmo endereço: cada uma com a sua cópia.
+  const CHAVE = proto ? 'ventura.prototype.appearance.v1' : 'ventura.marca.v2' + (/[?&]modo=demo\b/.test(location.search) ? '.demo' : '');
+  const CHAVE_LOJA = CHAVE + '.loja';
   const ANTIGA = 'ventura.appearance.v1';
   const padrao = { fundo: '#f4f3f0', letras: '#211f20', destaque: '#4b5563' };
   const fontes = ['Inter', 'Arial', 'Verdana', 'Georgia', 'Tahoma', 'Trebuchet MS'];
@@ -27,6 +29,8 @@
     return {};
   }
   let atual = lerCache();
+  // Logo próprio da loja quando o sistema tem uma loja só (para a tela de login). Com várias lojas fica vazio.
+  let logoLoja = null; try { logoLoja = localStorage.getItem(CHAVE_LOJA); } catch {}
   const estilo = document.createElement('style');
   estilo.media = 'screen'; document.head.append(estilo);
   const nomePadrao = document.title || 'Gestão do Ventura';
@@ -48,7 +52,8 @@
       const bg = 'linear-gradient(90deg,#0002,#0007),url(' + p.capa + ')';
       r.push('[aria-labelledby="login-title"]>.bg-cover,.login-futuro,.brand{background-image:' + bg + '!important;background-size:cover;background-position:center ' + Math.min(100, Math.max(0, Number(p.posicaoCapa ?? 50))) + '%!important}');
     }
-    if (img(p.logo)) r.push('img[src*="boa-ventura-logo"],img[src*="loja/logo"]{content:url(' + p.logo + ')} .brand:before{content:"";display:block;height:48px;background:url(' + p.logo + ') left center/contain no-repeat}');
+    const logo = img(logoLoja) ? logoLoja : p.logo;
+    if (img(logo)) r.push('img[src*="boa-ventura-logo"],img[src*="loja/logo"]{content:url(' + logo + ')} .brand:before{content:"";display:block;height:48px;background:url(' + logo + ') left center/contain no-repeat}');
     const nome = (p.nome || '').trim();
     if (nome) r.push(':root{--nome-sistema:' + aspas(nome) + '}');
     estilo.textContent = r.join('\n');
@@ -72,11 +77,17 @@
     try {
       const resp = await fetch('/api/aparencia', { cache: 'no-store' }).catch(() => fetch(base + '/api/aparencia', { cache: 'no-store' }));
       if (!resp.ok) throw new Error();
-      const { aparencia } = await resp.json();
-      if (aparencia && Object.keys(aparencia).length) guardar(aparencia);
+      const r = await resp.json();
+      if (!r || !('aparencia' in r)) throw new Error();
+      logoLoja = img(r.logoLoja) ? r.logoLoja : null;
+      try { if (logoLoja) localStorage.setItem(CHAVE_LOJA, logoLoja); else localStorage.removeItem(CHAVE_LOJA); } catch {}
+      // Preferência antiga que ainda não foi para o servidor continua valendo neste aparelho.
+      if (Object.keys(r.aparencia || {}).length || !atual._migrar) guardar(r.aparencia); else aplicar(atual);
     } catch { if (tentativa < 3) setTimeout(() => buscarDoServidor(tentativa + 1), 1500); }
   }
   if (!proto) setTimeout(() => buscarDoServidor(), 300);
+  // Ao sair do sistema a tela de login volta a mostrar só a marca geral.
+  if (!proto) document.addEventListener('ventura-marca-recarregar', () => buscarDoServidor());
   // O app avisa quando os dados chegam/mudam (depois de entrar ou quando outro aparelho salvou).
   document.addEventListener('ventura-aparencia-aplicar', (e) => { if (e.detail && typeof e.detail === 'object') guardar(e.detail); });
 
@@ -106,7 +117,7 @@
       const el = campo(titulo, document.createElement('input')); el.type = 'text'; el.maxLength = max; el.value = draft[nome] || ''; el.placeholder = nome === 'nome' ? nomePadrao : 'Ex.: Tudo para sua obra';
       el.style.cssText = 'max-width:60%;width:60%;padding:6px 8px;border:1px solid #bbb;border-radius:6px'; el.oninput = () => { draft[nome] = el.value; pintar(); };
     }
-    for (const [nome, titulo] of [['capa', 'Foto de capa do login'], ['logo', 'Logo da loja']]) {
+    for (const [nome, titulo] of [['capa', 'Foto de capa do login'], ['logo', 'Logo geral (loja sem logo próprio)']]) {
       const el = campo(titulo, document.createElement('input')); el.type = 'file'; el.accept = 'image/jpeg,image/png,image/webp';
       el.onchange = async () => {
         const f = el.files[0]; if (!f) return;
@@ -124,6 +135,10 @@
         } catch (err) { status.textContent = err?.message === 'grande' ? 'Imagem grande demais mesmo reduzida. Use uma menor.' : 'Escolha uma imagem JPG, PNG ou WebP válida.'; }
         finally { bmp?.close(); pendentes--; el.disabled = false; }
       };
+    }
+    if (!proto) {
+      const loja = campo('Logo da loja (menu e cupom)', document.createElement('button')); loja.type = 'button'; loja.textContent = 'Colocar logo da loja'; loja.style.cssText = 'padding:6px 10px;border:1px solid #bbb;border-radius:6px;font-weight:700;cursor:pointer';
+      loja.onclick = () => { dlg.close(); document.dispatchEvent(new Event('ventura-logo-loja')); };
     }
     const pos = campo('Enquadramento vertical da capa', document.createElement('input')); pos.type = 'range'; pos.min = 0; pos.max = 100; pos.value = draft.posicaoCapa ?? 50; pos.oninput = () => { draft.posicaoCapa = Number(pos.value); pintar(); };
     for (const [nome, titulo] of [['fundo', 'Fundo'], ['destaque', 'Destaque (botões e menu)'], ['letras', 'Letras']]) {

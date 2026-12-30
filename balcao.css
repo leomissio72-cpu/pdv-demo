@@ -169,3 +169,36 @@ body:has(.bv-work) [aria-label="Abrir o assistente de IA"]{padding:9px}
 .bv-compras-acoes,.bv-compras li{justify-content:space-between;padding:.6rem 0}
 .bv-compras-acoes button{color:#fff;background:#78223b;font-weight:700;padding:.4rem .75rem;border-radius:.5rem}.bv-compras-acoes button:disabled{opacity:.5}
 .bv-compras ul{max-height:19rem;overflow:auto}.bv-compras li{border-top:1px solid #8884}.bv-compras li small{display:block}.bv-compras li span{font-size:.75rem;border-radius:.4rem;padding:.2rem .45rem;background:#fff1cf;color:#67440c}.bv-compras li span[data-nivel=sem]{background:#ffe6e6;color:#912738}
+
+
+/* Entrada da loja e primeiro acesso no navegador */
+.bv-welcome.bv-acesso section { padding-block: clamp(16px, 4vh, 40px); }
+.bv-acesso section img { height: clamp(60px, 10vh, 86px); margin: 0 0 14px; }
+.bv-acesso section h1 { font-size: clamp(1.8rem, 3vw, 2.6rem); margin: 7px 0 20px; }
+.bv-acesso form { display: grid; gap: 8px; }
+.bv-acesso form label { font-size: .875rem; font-weight: 700; }
+.bv-acesso form input:not([type=checkbox]) {
+  width: 100%; min-width: 0; min-height: 46px; padding: .65rem .8rem;
+  border: 1px solid #bfb6ba; border-radius: .6rem; background: white; color: #262028;
+  font: inherit; font-size: 1rem;
+}
+.bv-acesso form input:focus-visible { outline: 2px solid var(--cor-destaque,#a51c39); outline-offset: 2px; }
+.bv-acesso .bv-senha { position: relative; }
+.bv-acesso .bv-senha input:not([type=checkbox]) { padding-right: 5.2rem; }
+.bv-senha button { position: absolute; inset-block: 0; right: .8rem; }
+.bv-senha button, .bv-opcoes a, .bv-opcoes button {
+  font-size: .84rem; font-weight: 700; color: #881732; cursor: pointer;
+}
+.bv-acesso form .bv-lembrar { display: flex; align-items: center; gap: .5rem; font-weight: 500; cursor: pointer; padding: .25rem 0; }
+.bv-lembrar input { width: 16px; height: 16px; accent-color: var(--cor-destaque,#a51c39); }
+.bv-acesso form #btn-submit-login { margin: .35rem 0 .65rem; min-height: 48px; }
+.bv-acesso form #btn-submit-login:disabled { opacity: .7; cursor: wait; }
+.bv-acesso .bv-opcoes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+.bv-acesso .bv-opcoes > * { padding-block: .4rem; text-decoration: underline; text-underline-offset: 3px; }
+.bv-acesso form p { font-size: .88rem; line-height: 1.4; }
+.bv-acesso section footer { border-top: 1px solid #e7e1e4; padding-top: .75rem; margin-top: .75rem; line-height: 1.45; }
+.bv-demo-strip { position: fixed; inset: auto 0 0; z-index: 99999; text-align: center; font-size: 12px; color: white; background: #30252b; pointer-events: none; }
+@media (max-width: 760px) {
+  .bv-welcome.bv-acesso { grid-template-columns: 1fr; grid-template-rows: clamp(74px, 17dvh, 146px) auto; }
+  .bv-acesso section img { height: 56px; margin-bottom: 8px; }
+}
